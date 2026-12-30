@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Rota da Fé App" />
+  <meta name="description" content="Rota da Fé App — Missão urbana, resgate e acolhimento no centro de São Paulo." />
+
+  <title>Rota da Fé App — Missão Urbana e Acolhimento</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0F172A',
+            mission: '#EA580C',
+            welcome: '#059669',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Toast de feedback rápido -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- ======================== TELA DE LOGIN ======================== -->
+    <section id="login-screen" class="min-h-[100dvh] flex flex-col justify-between bg-[#0F172A] text-white px-5 py-8">
+      <div class="pt-4">
+        <!-- Marca -->
+        <div class="flex items-center gap-3 mb-7">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-900/40 shrink-0">
+            <img src="./icon.svg" alt="Ícone Rota da Fé App" class="w-12 h-12 rounded-xl" />
+          </div>
+          <div>
+            <h1 class="text-2xl font-black tracking-tight leading-tight">Rota da Fé App</h1>
+            <p class="text-sm text-slate-300 font-medium">Missão Urbana &bull; Centro de São Paulo</p>
+          </div>
+        </div>
+
+        <p class="text-slate-300 text-base leading-relaxed mb-6">
+          Resgate ágil na rua, aviso imediato para a Casa de Recuperação e transparência total dos custos da missão.
+        </p>
+
+        <!-- Formulário de Login (Usuário e Senha) -->
+        <form id="login-form" class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 space-y-4 mb-6">
+          <div>
+            <label for="login-username" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Usuário
+            </label>
+            <input
+              id="login-username"
+              type="text"
+              required
+              placeholder="Digite seu usuário"
+              autocomplete="username"
+              autocapitalize="none"
+              class="input-touch bg-slate-900/90 border-slate-700 text-white placeholder-slate-500"
+            />
+          </div>
+          <div>
+            <label for="login-password" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Senha
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              required
+              placeholder="Digite sua senha"
+              autocomplete="current-password"
+              class="input-touch bg-slate-900/90 border-slate-700 text-white placeholder-slate-500"
+            />
+          </div>
+          <button type="submit" class="btn-touch btn-primary w-full mt-2">
+            <i data-lucide="log-in" class="w-5 h-5"></i>
+            <span>Entrar no Rota da Fé App</span>
+          </button>
+        </form>
+
+        <div class="rounded-2xl bg-slate-800/40 border border-slate-700/60 p-3.5 text-xs text-slate-300 space-y-1">
+          <p class="font-bold text-slate-200 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+            Acesso controlado pelo Administrador
+          </p>
+          <p class="text-slate-400 leading-relaxed">
+            Apenas o Admin cria e gerencia acessos de Missionário, Acolhedor e Admin. Todos os cadastros ficam salvos localmente no cache deste navegador.
+          </p>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-slate-500 pt-6">
+        Rota da Fé App &bull; Pronto para GitHub Pages &amp; Neon Postgres
+      </p>
+    </section>
+
+    <!-- ======================== APP PRINCIPAL ======================== -->
+    <div id="main-shell" class="hidden flex-1 flex flex-col">
+      <!-- Cabeçalho Navy fixo no topo -->
+      <header class="sticky top-0 z-30 bg-[#0F172A] text-white px-4 pt-3.5 pb-4 shadow-md">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="header-avatar" class="w-11 h-11 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white font-black text-base flex items-center justify-center border-2 border-white/20 shrink-0">
+              PM
+            </div>
+            <div class="min-w-0">
+              <p id="header-greeting" class="text-[17px] font-extrabold leading-tight truncate">Olá, Pr. Marcos</p>
+              <p id="header-role" class="text-xs font-semibold text-amber-400 leading-tight truncate">Perfil Missionário</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-tight text-slate-200 bg-white/10 px-2.5 py-1.5 rounded-full">
+              <i data-lucide="heart-handshake" class="w-3.5 h-3.5 text-orange-400"></i>
+              Rota da Fé App
+            </span>
+            <button id="btn-night-mode" type="button" title="Alternar Modo Noite" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+              <i data-lucide="moon" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-sound-alert" type="button" title="Testar alerta sonoro" class="relative w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+              <i data-lucide="bell" class="w-5 h-5"></i>
+              <span id="header-bell-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-orange-600 text-white text-[10px] font-black flex items-center justify-center border border-[#0F172A]">0</span>
+            </button>
+            <button id="btn-logout" type="button" title="Trocar perfil / Sair" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Conteúdo das Abas -->
+      <main id="main-content" class="flex-1 main-scroll-pad">
+        <!-- Aba: Início -->
+        <section id="view-home" class="p-4 space-y-4"></section>
+
+        <!-- Aba: Resgatados -->
+        <section id="view-rescues" class="hidden p-4 space-y-3.5"></section>
+
+        <!-- Aba: Custos -->
+        <section id="view-costs" class="hidden p-4 space-y-4"></section>
+
+        <!-- Aba: Admin -->
+        <section id="view-admin" class="hidden p-4 space-y-4"></section>
+      </main>
+
+      <!-- Barra de Navegação Inferior Fixa -->
+      <nav id="bottom-nav" class="bottom-nav" data-cols="4" aria-label="Navegação principal">
+        <button type="button" class="nav-item active" data-tab="home">
+          <i data-lucide="home" class="w-6 h-6"></i>
+          <span>Início</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="rescues">
+          <i data-lucide="users" class="w-6 h-6"></i>
+          <span>Resgatados</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="costs">
+          <i data-lucide="receipt" class="w-6 h-6"></i>
+          <span>Custos</span>
+        </button>
+        <button type="button" id="nav-admin" class="nav-item" data-tab="admin">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+          <span>Admin</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ======================== MODAL: NOVO RESGATE ======================== -->
+    <div id="modal-new-rescue" class="sheet-backdrop" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-close-sheet="modal-new-rescue" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <div>
+              <h2 class="text-lg font-extrabold leading-tight">Novo Resgate</h2>
+              <p class="text-xs text-slate-300">Cadastro rápido na rua &bull; Rota da Fé App</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-bold bg-orange-500/20 text-orange-300 px-2.5 py-1 rounded-full">1 min</span>
+        </div>
+
+        <form id="form-new-rescue" class="sheet-body p-4 space-y-4">
+          <!-- Nome -->
+          <div>
+            <label for="nr-name" class="block text-sm font-bold text-slate-800 mb-1.5">
+              Nome do Irmão <span class="text-orange-600">*</span>
+            </label>
+            <input id="nr-name" type="text" required placeholder="Ex: João Silva" class="input-touch" />
+          </div>
+
+          <!-- Apelido -->
+          <div>
+            <label for="nr-nickname" class="block text-sm font-bold text-slate-800 mb-1.5">
+              Sobrenome / Apelido <span class="text-slate-400 font-medium">(opcional)</span>
+            </label>
+            <input id="nr-nickname" type="text" placeholder="Ex: Carlinhos, Baiano..." class="input-touch" />
+          </div>
+
+          <!-- Alerta de Reencontro / Histórico -->
+          <div id="nr-reunion-alert" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-3.5 text-amber-900"></div>
+
+          <!-- Captura de Foto com Compressão -->
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1.5">
+              Foto para identificação <span class="text-slate-400 font-medium">(opcional, comprimida p/ 4G)</span>
+            </label>
+            <input id="nr-photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
+            <label for="nr-photo-input" id="nr-photo-drop" class="photo-dropzone">
+              <i data-lucide="camera" class="w-8 h-8 text-orange-600"></i>
+              <span class="text-base font-extrabold text-orange-950">Tirar Foto do Irmão</span>
+              <span class="text-xs font-medium text-orange-800/80">Abre a câmera &bull; salva leve (~60KB)</span>
+            </label>
+            <div id="nr-photo-preview-wrap" class="hidden relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
+              <img id="nr-photo-preview" alt="Prévia do irmão" class="w-full h-48 object-cover" />
+              <div class="absolute bottom-2 left-2 bg-slate-900/80 text-white text-xs font-bold px-2.5 py-1 rounded-full" id="nr-photo-size">~0 KB</div>
+              <button type="button" id="nr-photo-remove" class="absolute top-2 right-2 w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg">
+                <i data-lucide="trash-2" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Local da Abordagem -->
+          <div>
+            <p class="text-sm font-bold text-slate-800 mb-2">Local da abordagem</p>
+            <div id="nr-location-chips" class="flex flex-wrap gap-2"></div>
+            <input id="nr-location-other" type="text" placeholder="Digite o local ou referência..." class="input-touch mt-2 hidden" />
+          </div>
+
+          <!-- Condição / Observações rápidas -->
+          <div>
+            <p class="text-sm font-bold text-slate-800 mb-2">Condição rápida (toque para marcar)</p>
+            <div id="nr-tag-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Observações livres -->
+          <div>
+            <label for="nr-notes" class="block text-sm font-bold text-slate-800 mb-1.5">Observações / Roupa / Pedido de oração</label>
+            <textarea id="nr-notes" rows="2" placeholder="Ex: Jaqueta azul, boné cinza, muito disposto..." class="input-touch py-3 min-h-[76px]"></textarea>
+          </div>
+
+          <!-- Dados do Embarque -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3">
+            <div class="flex items-center gap-2 text-slate-900">
+              <i data-lucide="bus" class="w-5 h-5 text-orange-600"></i>
+              <h3 class="text-base font-extrabold">Dados do Embarque</h3>
+            </div>
+
+            <div>
+              <label for="nr-bus" class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
+                Linha / Número do Ônibus
+              </label>
+              <input id="nr-bus" type="text" placeholder="Ex: Linha 412 - Terminal Tietê" class="input-touch" />
+            </div>
+
+            <div>
+              <label for="nr-drop" class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
+                Ponto de desembarque
+              </label>
+              <input id="nr-drop" type="text" value="Ponto da Casa de Recuperação" class="input-touch" />
+            </div>
+
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">Previsão de chegada</p>
+              <div id="nr-eta-chips" class="grid grid-cols-4 gap-2">
+                <button type="button" class="chip chip-orange justify-center px-1 text-xs" data-eta-min="30">+30 min</button>
+                <button type="button" class="chip chip-orange active justify-center px-1 text-xs" data-eta-min="45">+45 min</button>
+                <button type="button" class="chip chip-orange justify-center px-1 text-xs" data-eta-min="60">+1h</button>
+                <button type="button" class="chip chip-orange justify-center px-1 text-xs" data-eta-min="90">+1h30</button>
+              </div>
+              <p id="nr-eta-preview" class="text-xs font-semibold text-orange-700 mt-1.5"></p>
+            </div>
+          </div>
+
+          <!-- Ações finais -->
+          <div class="space-y-2.5 pt-1 pb-4">
+            <button type="submit" data-submit-status="NO_ONIBUS" class="btn-touch btn-primary w-full">
+              <i data-lucide="bus" class="w-5 h-5"></i>
+              <span>Salvar e Avisar: NO ÔNIBUS</span>
+            </button>
+
+            <button type="button" id="btn-nr-whatsapp" class="btn-touch btn-whatsapp w-full">
+              <i data-lucide="message-circle" class="w-5 h-5"></i>
+              <span>Salvar e Enviar Alerta no WhatsApp</span>
+            </button>
+
+            <button type="button" id="btn-nr-abordagem" class="btn-touch btn-outline w-full">
+              <i data-lucide="user-plus" class="w-5 h-5"></i>
+              <span>Salvar só como Abordagem</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ======================== MODAL: FICHA DO IRMÃO ======================== -->
+    <div id="modal-detail" class="sheet-backdrop" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-close-sheet="modal-detail" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h2 class="text-lg font-extrabold">Ficha do Irmão</h2>
+          </div>
+          <span id="detail-header-status" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/15"></span>
+        </div>
+        <div id="detail-body" class="sheet-body p-4 space-y-4"></div>
+      </div>
+    </div>
+
+    <!-- ======================== MODAL: NOVO CUSTO ======================== -->
+    <div id="modal-new-cost" class="sheet-backdrop" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-close-sheet="modal-new-cost" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h2 class="text-lg font-extrabold">Registrar Custo</h2>
+          </div>
+        </div>
+
+        <form id="form-new-cost" class="sheet-body p-4 space-y-4">
+          <div>
+            <p class="text-sm font-bold text-slate-800 mb-2">Categoria</p>
+            <div id="nc-category-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <label for="nc-amount" class="block text-sm font-bold text-slate-800 mb-1.5">Valor (R$) <span class="text-orange-600">*</span></label>
+            <input id="nc-amount" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="Ex: 5,00" class="input-touch text-xl font-black" />
+          </div>
+
+          <div>
+            <label for="nc-desc" class="block text-sm font-bold text-slate-800 mb-1.5">Descrição curta</label>
+            <input id="nc-desc" type="text" required placeholder="Ex: Passagem Linha 412 - João Silva" class="input-touch" />
+          </div>
+
+          <div>
+            <label for="nc-rescue" class="block text-sm font-bold text-slate-800 mb-1.5">Vincular a um irmão (opcional)</label>
+            <select id="nc-rescue" class="input-touch"></select>
+          </div>
+
+          <button type="submit" class="btn-touch btn-primary w-full mb-4">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <span>Salvar Custo da Missão</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ======================== MODAL: NOVO USUÁRIO (ADMIN) ======================== -->
+    <div id="modal-new-user" class="sheet-backdrop" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-close-sheet="modal-new-user" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h2 class="text-lg font-extrabold">Novo Membro da Equipe</h2>
+          </div>
+        </div>
+
+        <form id="form-new-user" class="sheet-body p-4 space-y-3.5">
+          <div>
+            <label for="nu-name" class="block text-sm font-bold text-slate-800 mb-1">Nome completo</label>
+            <input id="nu-name" type="text" required placeholder="Ex: Irmão Lucas Pereira" class="input-touch" />
+          </div>
+          <div>
+            <label for="nu-username" class="block text-sm font-bold text-slate-800 mb-1">Usuário de login</label>
+            <input id="nu-username" type="text" required autocapitalize="none" placeholder="ex: joao" class="input-touch" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="nu-password" class="block text-sm font-bold text-slate-800 mb-1">Senha</label>
+              <input id="nu-password" type="text" required placeholder="senha@123" class="input-touch" />
+            </div>
+            <div>
+              <label for="nu-role" class="block text-sm font-bold text-slate-800 mb-1">Perfil</label>
+              <select id="nu-role" class="input-touch">
+                <option value="MISSIONARIO">Missionário</option>
+                <option value="ACOLHEDOR">Acolhedor</option>
+                <option value="ADMIN">Admin / Pastor</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="nu-team" class="block text-sm font-bold text-slate-800 mb-1">Equipe / Base</label>
+            <input id="nu-team" type="text" value="Equipe Centro SP" class="input-touch" />
+          </div>
+          <div>
+            <label for="nu-phone" class="block text-sm font-bold text-slate-800 mb-1">WhatsApp</label>
+            <input id="nu-phone" type="tel" placeholder="(11) 99999-0000" class="input-touch" />
+          </div>
+
+          <button type="submit" class="btn-touch btn-navy w-full mt-2 mb-4">
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
+            <span>Cadastrar Usuário</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

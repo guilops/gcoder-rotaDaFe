@@ -1,0 +1,35 @@
+{
+  "name": "Rota da Fé App",
+  "short_name": "Rota da Fé",
+  "description": "Missão urbana, resgate e acolhimento de pessoas em situação de rua no centro de São Paulo.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "lang": "pt-BR",
+  "categories": ["lifestyle", "social", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Novo Resgate",
+      "short_name": "Resgate",
+      "url": "./index.html#novo-resgate",
+      "icons": [{ "src": "./icon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Custos da Missão",
+      "short_name": "Custos",
+      "url": "./index.html#custos",
+      "icons": [{ "src": "./icon.svg", "sizes": "any" }]
+    }
+  ]
+}

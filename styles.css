@@ -1,0 +1,462 @@
+/* ============================================================================
+ * ROTA DA FÉ APP — Estilos Customizados (Material 3 / Mobile-First)
+ * ============================================================================ */
+
+:root {
+  --rdf-navy: #0F172A;
+  --rdf-navy-soft: #1E293B;
+  --rdf-orange: #EA580C;
+  --rdf-orange-hover: #C2410C;
+  --rdf-emerald: #059669;
+  --rdf-bg: #F8FAFC;
+  --rdf-card: #FFFFFF;
+  --rdf-border: #E2E8F0;
+  --rdf-text: #0F172A;
+  --rdf-muted: #64748B;
+  --rdf-bottom-h: 74px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #0B1120;
+  color: var(--rdf-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Container centralizado simulando smartphone Android no desktop */
+.app-shell {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--rdf-bg);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow-x: hidden;
+}
+
+@media (min-width: 520px) {
+  body {
+    background:
+      radial-gradient(circle at 20% 10%, rgba(234, 88, 12, 0.14), transparent 36%),
+      radial-gradient(circle at 80% 90%, rgba(5, 150, 105, 0.14), transparent 38%),
+      #0B1120;
+    padding: 0;
+  }
+}
+
+/* Botões grandes (mínimo 56px de altura para uso andando na rua / à noite) */
+.btn-touch {
+  min-height: 56px;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+}
+
+.btn-touch:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px -6px rgba(234, 88, 12, 0.55);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.04);
+}
+
+.btn-navy {
+  background: var(--rdf-navy);
+  color: #FFFFFF;
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.45);
+}
+
+.btn-emerald {
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: #FFFFFF;
+  box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.45);
+}
+
+.btn-whatsapp {
+  background: #16A34A;
+  color: #FFFFFF;
+  box-shadow: 0 8px 18px -6px rgba(22, 163, 74, 0.45);
+}
+
+.btn-danger {
+  background: #DC2626;
+  color: #FFFFFF;
+  box-shadow: 0 8px 18px -6px rgba(220, 38, 38, 0.4);
+}
+
+.btn-outline {
+  background: #FFFFFF;
+  color: var(--rdf-navy);
+  border: 1.5px solid #CBD5E1;
+}
+
+/* Chips / Pills selecionáveis por toque */
+.chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+
+.chip:active {
+  transform: scale(0.96);
+}
+
+.chip.active {
+  background: var(--rdf-navy);
+  border-color: var(--rdf-navy);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.45);
+}
+
+.chip.chip-orange.active {
+  background: var(--rdf-orange);
+  border-color: var(--rdf-orange);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -4px rgba(234, 88, 12, 0.45);
+}
+
+/* Animação suave de alerta pulsante para irmãos NO_ONIBUS */
+@keyframes pulse-alert {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.48), 0 10px 25px -8px rgba(234, 88, 12, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(234, 88, 12, 0), 0 12px 28px -6px rgba(234, 88, 12, 0.55);
+  }
+}
+
+.alert-pulse {
+  animation: pulse-alert 2.2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.65; }
+}
+
+.dot-pulse {
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+/* Barra de progresso do trajeto do ônibus */
+.route-track {
+  position: relative;
+  height: 8px;
+  border-radius: 9999px;
+  background: #E2E8F0;
+  overflow: visible;
+}
+
+.route-track-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #0284C7 0%, #EA580C 100%);
+  transition: width 0.35s ease;
+}
+
+.route-track-thumb {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #EA580C;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.55);
+  transform: translate(-50%, -50%);
+  transition: left 0.35s ease;
+}
+
+/* Barra de navegação inferior fixa */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  height: var(--rdf-bottom-h);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #E2E8F0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  z-index: 40;
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.bottom-nav[data-cols="3"] {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #64748B;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.nav-item.active {
+  color: var(--rdf-navy);
+  font-weight: 800;
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 44px;
+  height: 3.5px;
+  border-radius: 0 0 9999px 9999px;
+  background: var(--rdf-orange);
+}
+
+.main-scroll-pad {
+  padding-bottom: calc(var(--rdf-bottom-h) + 28px);
+}
+
+/* Modal / Bottom Sheet */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(3px);
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sheet-panel {
+  width: 100%;
+  max-width: 480px;
+  max-height: 92dvh;
+  background: #F8FAFC;
+  border-radius: 24px 24px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: translateY(28px);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.35);
+}
+
+.sheet-backdrop.open .sheet-panel {
+  transform: translateY(0);
+}
+
+.sheet-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  width: calc(100% - 32px);
+  max-width: 448px;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Esconde scrollbar horizontal mantendo rolagem suave em filtros */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Inputs grandes de alto contraste */
+.input-touch {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 14px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: var(--rdf-navy);
+  padding: 12px 16px;
+  font-size: 1rem;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-touch:focus {
+  border-color: var(--rdf-orange);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18);
+}
+
+/* Area de captura de foto (inspirada no mockup) */
+.photo-dropzone {
+  border: 2px dashed #EA580C;
+  background: #FFF7ED;
+  border-radius: 18px;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.photo-dropzone:active {
+  transform: scale(0.99);
+  background: #FFEDD5;
+}
+
+/* Barra horizontal CSS do gráfico de custos */
+.cost-bar-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: #E2E8F0;
+  overflow: hidden;
+}
+
+.cost-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Modo Noite (para missionários caminhando no centro à noite) */
+body.night-mode {
+  --rdf-bg: #0B1220;
+  --rdf-card: #111C30;
+  --rdf-border: #24334D;
+  --rdf-text: #F1F5F9;
+  --rdf-muted: #94A3B8;
+}
+
+body.night-mode .app-shell,
+body.night-mode .sheet-panel {
+  background: #0B1220;
+  color: #F1F5F9;
+}
+
+body.night-mode .bg-white {
+  background-color: #132038 !important;
+  color: #F1F5F9 !important;
+  border-color: #24334D !important;
+}
+
+body.night-mode .bg-slate-50 {
+  background-color: #0F1A2E !important;
+  border-color: #24334D !important;
+}
+
+body.night-mode .text-slate-900,
+body.night-mode .text-slate-800 {
+  color: #F1F5F9 !important;
+}
+
+body.night-mode .text-slate-700,
+body.night-mode .text-slate-600 {
+  color: #CBD5E1 !important;
+}
+
+body.night-mode .text-slate-500 {
+  color: #94A3B8 !important;
+}
+
+body.night-mode .input-touch,
+body.night-mode .chip:not(.active),
+body.night-mode .btn-outline {
+  background-color: #132038;
+  color: #F1F5F9;
+  border-color: #334155;
+}
+
+body.night-mode .bottom-nav {
+  background: rgba(15, 23, 42, 0.96);
+  border-top-color: #24334D;
+}
+
+body.night-mode .nav-item {
+  color: #94A3B8;
+}
+
+body.night-mode .nav-item.active {
+  color: #FFFFFF;
+}
+
+body.night-mode .photo-dropzone {
+  background: #1E1915;
+  border-color: #EA580C;
+}
+
+body.night-mode .photo-dropzone span {
+  color: #FED7AA !important;
+}
+
+body.night-mode .cost-bar-track,
+body.night-mode .route-track {
+  background: #24334D;
+}
