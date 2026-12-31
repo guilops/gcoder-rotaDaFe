@@ -57,18 +57,21 @@ body {
 
 /* Botões grandes (mínimo 56px de altura para uso andando na rua / à noite) */
 .btn-touch {
-  min-height: 56px;
-  font-size: 1rem;
+  min-height: 54px;
+  font-size: 0.96rem;
   font-weight: 700;
   border-radius: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 0 18px;
+  gap: 8px;
+  padding: 0 16px;
   cursor: pointer;
   transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
   user-select: none;
+  touch-action: manipulation;
+  text-align: center;
+  line-height: 1.2;
 }
 
 .btn-touch:active {
@@ -304,22 +307,24 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Toast Notification */
+/* Toast Notification (rápido e clicável para fechar na hora) */
 .toast {
   position: fixed;
-  top: 16px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%) translateY(-20px);
-  width: calc(100% - 32px);
+  width: calc(100% - 28px);
   max-width: 448px;
   z-index: 100;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  cursor: pointer;
 }
 
 .toast.show {
   opacity: 1;
+  pointer-events: auto;
   transform: translateX(-50%) translateY(0);
 }
 
@@ -459,4 +464,34 @@ body.night-mode .photo-dropzone span {
 body.night-mode .cost-bar-track,
 body.night-mode .route-track {
   background: #24334D;
+}
+
+/* Header home shortcut */
+.header-home-btn {
+  background: transparent;
+  border: none;
+  padding: 4px 6px 4px 0;
+  margin: -4px 0;
+  border-radius: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, transform 0.1s ease;
+  touch-action: manipulation;
+}
+
+.header-home-btn:active {
+  transform: scale(0.98);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Melhor contraste em telas pequenas */
+@media (max-width: 380px) {
+  .btn-touch {
+    font-size: 0.9rem;
+    padding: 0 12px;
+  }
+  .chip {
+    font-size: 0.84rem;
+    padding: 0 12px;
+  }
 }

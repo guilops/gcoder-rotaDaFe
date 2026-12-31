@@ -159,10 +159,11 @@ function showToast(message, type = 'info') {
     warning: 'bg-orange-600 text-white border-orange-500',
     error: 'bg-red-600 text-white border-red-500',
   };
-  el.className = `toast show rounded-2xl border px-4 py-3.5 text-sm font-bold shadow-2xl flex items-center gap-2.5 ${styles[type] || styles.info}`;
+  el.className = `toast show rounded-2xl border px-4 py-3 text-sm font-bold shadow-2xl flex items-center gap-2.5 ${styles[type] || styles.info}`;
   el.innerHTML = `<span>${esc(message)}</span>`;
+  el.onclick = () => el.classList.remove('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
 }
 
 // ----------------------------------------------------------------------------
@@ -196,7 +197,7 @@ function playArrivalChime() {
 // ----------------------------------------------------------------------------
 // Gerador de Link WhatsApp (1 toque para o grupo dos pastores)
 // ----------------------------------------------------------------------------
-function buildWhatsAppUrl({ personName, nickname, busLine, dropPoint, etaAt, approachLocation, tags, notes, status }) {
+function buildWhatsAppText({ personName, nickname, busLine, busPlate, dropPoint, etaAt, approachLocation, tags, notes, status }) {
   const displayName = nickname ? `${personName} ("${nickname}")` : personName;
   const statusLabel = STATUS_META[status]?.label || status || 'A caminho';
   const etaStr = etaAt ? `${formatTimeHHMM(etaAt)} (${formatCountdown(etaAt)})` : 'A confirmar';
@@ -207,17 +208,18 @@ function buildWhatsAppUrl({ personName, nickname, busLine, dropPoint, etaAt, app
     NO_ONIBUS: '*ROTA DA FÉ APP - IRMÃO A CAMINHO*',
     CHEGOU: '*ROTA DA FÉ APP - IRMÃO CHEGOU NA CASA*',
     ACOLHIDO: '*ROTA DA FÉ APP - IRMÃO ACOLHIDO*',
-    NAO_CHEGOU: '*ROTA DA FÉ APP - NÃO CHEGOU NO ÔNIBUS*',
-    EVADIU: '*ROTA DA FÉ APP - IRMÃO FOI EMBORA*',
+    NAO_CHEGOU: '*ROTA DA FÉ APP - NÃO APARECEU NO ÔNIBUS*',
+    EVADIU: '*ROTA DA FÉ APP - SAIU DA CASA*',
   };
 
-  const text = [
+  return [
     headerMap[status] || `*ROTA DA FÉ APP - ${statusLabel.toUpperCase()}*`,
     ``,
     `👤 *Nome:* ${displayName}`,
     `📌 *Status:* ${statusLabel}`,
     `📍 *Local da abordagem:* ${approachLocation || 'Centro SP'}`,
     busLine ? `🚌 *Ônibus:* ${busLine}` : null,
+    busPlate ? `🚘 *Placa/Carro:* ${busPlate}` : null,
     busLine || status === 'NO_ONIBUS' ? `🚏 *Desembarque:* ${dropPoint || 'Casa de Recuperação'}` : null,
     status === 'NO_ONIBUS' ? `⏰ *Previsão:* ${etaStr}` : null,
     `🏷️ *Detalhes:* ${tagsStr}`,
@@ -227,9 +229,11 @@ function buildWhatsAppUrl({ personName, nickname, busLine, dropPoint, etaAt, app
   ]
     .filter((line) => line !== null)
     .join('\n');
+}
 
+function buildWhatsAppUrl(data) {
   const phone = (CONFIG.WHATSAPP_PHONE || '').replace(/\D/g, '');
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(buildWhatsAppText(data))}`;
 }
 
 function buildWhatsAppSummaryUrl(list, filterKey) {
@@ -1412,6 +1416,7 @@ function readNewRescueFormData(statusOverride) {
     tags: Array.from(ui.selectedTags),
     notes: $('#nr-notes').value.trim(),
     busLine: $('#nr-bus').value.trim(),
+    busPlate: ($('#nr-bus-plate')?.value || '').trim(),
     dropPoint: $('#nr-drop').value.trim() || 'Ponto da Casa de Recuperação',
     etaAt: statusOverride === 'ABORDAGEM' ? null : etaAt,
     status: statusOverride,
@@ -1525,6 +1530,7 @@ async function openDetailModal(rescueId) {
           <input id="ed-nick" type="text" value="${esc(r.nickname || '')}" placeholder="Apelido" class="input-touch min-h-[44px] py-2 text-sm" />
           <input id="ed-loc" type="text" value="${esc(r.approachLocation || '')}" placeholder="Local" class="input-touch min-h-[44px] py-2 text-sm" />
           <input id="ed-bus" type="text" value="${esc(r.busLine || '')}" placeholder="Linha do ônibus" class="input-touch min-h-[44px] py-2 text-sm" />
+          <input id="ed-bus-plate" type="text" value="${esc(r.busPlate || '')}" placeholder="Placa / prefixo do carro (opcional)" class="input-touch min-h-[44px] py-2 text-sm" />
           <input id="ed-notes" type="text" value="${esc(r.notes || '')}" placeholder="Observações" class="input-touch min-h-[44px] py-2 text-sm" />
           <button type="submit" class="btn-touch btn-navy min-h-[46px] w-full text-sm rounded-xl">Salvar Alterações</button>
         </form>
@@ -1550,56 +1556,104 @@ async function openDetailModal(rescueId) {
           ? `<p class="text-sm font-bold text-slate-800 pt-1">🚌 ${esc(r.busLine)} → ${esc(r.dropPoint || 'Casa de Recuperação')}</p>`
           : `<p class="text-xs font-semibold text-slate-400 pt-1">Ônibus ainda não informado.</p>`
       }
+      ${
+        r.busPlate
+          ? `<p class="text-xs font-bold text-slate-600">🚘 Placa / Carro: <span class="text-slate-900">${esc(r.busPlate)}</span></p>`
+          : ''
+      }
       ${tagsHtml ? `<div class="flex flex-wrap gap-1.5 pt-1">${tagsHtml}</div>` : ''}
       ${r.notes ? `<p class="text-sm text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-100">${esc(r.notes)}</p>` : ''}
     </div>
 
     <!-- Ações Rápidas -->
-    <div class="grid grid-cols-2 gap-2.5">
-      <a href="${buildWhatsAppUrl(r)}" target="_blank" rel="noopener" class="btn-touch btn-whatsapp text-sm min-h-[50px]">
-        <i data-lucide="message-circle" class="w-4 h-4"></i>
+    <div class="grid grid-cols-3 gap-2">
+      <a href="${buildWhatsAppUrl(r)}" target="_blank" rel="noopener" class="btn-touch btn-whatsapp text-xs min-h-[48px] px-2 rounded-xl">
+        <i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i>
         <span>WhatsApp</span>
       </a>
-      <button type="button" id="btn-detail-add-cost" class="btn-touch btn-outline text-sm min-h-[50px]">
-        <i data-lucide="receipt" class="w-4 h-4"></i>
-        <span>Custo (${formatBRL(costsTotal)})</span>
+      <button type="button" id="btn-detail-copy-wa" class="btn-touch btn-outline text-xs min-h-[48px] px-2 rounded-xl">
+        <i data-lucide="copy" class="w-4 h-4 shrink-0"></i>
+        <span>Copiar</span>
+      </button>
+      <button type="button" id="btn-detail-add-cost" class="btn-touch btn-outline text-xs min-h-[48px] px-2 rounded-xl">
+        <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+        <span>${formatBRL(costsTotal).replace(',00', '')}</span>
       </button>
     </div>
 
-    <!-- Transições de Status / Botões Gigantes do Acolhedor -->
-    <div class="space-y-2.5">
-      <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-0.5">Atualizar Etapa do Resgate</p>
+    <!-- Transições de Status (regras claras por perfil e sem repetir o status atual) -->
+    ${(() => {
+      const user = getCurrentUser();
+      const canManageOutcome = user?.role === 'ACOLHEDOR' || user?.role === 'ADMIN';
+      const isFinal = ['ACOLHIDO', 'NAO_CHEGOU', 'EVADIU'].includes(r.status);
 
-      ${
-        r.status === 'ABORDAGEM'
-          ? `<button type="button" data-change-status="NO_ONIBUS" class="btn-touch btn-primary w-full">
-              <i data-lucide="bus" class="w-5 h-5"></i>
-              <span>COLOCAR NO ÔNIBUS (+45 min)</span>
-            </button>`
-          : ''
-      }
+      const actionButtons = [
+        {
+          status: 'NO_ONIBUS',
+          label: '🚌 Colocar no ônibus (+45 min)',
+          cls: 'btn-primary',
+          allow: r.status === 'ABORDAGEM',
+        },
+        {
+          status: 'CHEGOU',
+          label: '📍 Chegou no ponto',
+          cls: 'bg-purple-700 text-white shadow-md',
+          allow: canManageOutcome && r.status === 'NO_ONIBUS',
+        },
+        {
+          status: 'ACOLHIDO',
+          label: '✅ Ficou na Casa (Acolhido)',
+          cls: 'btn-emerald',
+          allow: canManageOutcome && r.status !== 'ACOLHIDO',
+        },
+        {
+          status: 'NAO_CHEGOU',
+          label: '❌ Não apareceu no ônibus',
+          cls: 'btn-danger',
+          allow: canManageOutcome && r.status !== 'NAO_CHEGOU',
+        },
+        {
+          status: 'EVADIU',
+          label: '🚪 Saiu da Casa (Foi embora)',
+          cls: 'bg-slate-700 text-white',
+          allow: canManageOutcome && r.status !== 'EVADIU',
+        },
+      ].filter((b) => b.allow);
 
-      ${
-        r.status === 'NO_ONIBUS'
-          ? `<button type="button" data-change-status="CHEGOU" class="btn-touch w-full bg-purple-700 text-white shadow-md">
-              <i data-lucide="map-pin-check" class="w-5 h-5"></i>
-              <span>CHEGOU NO PONTO (RECEPCIONADO)</span>
-            </button>`
-          : ''
-      }
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Status atual</p>
+            <span class="text-xs font-black px-2.5 py-1 rounded-full border ${meta.badgeClass}">${esc(meta.label)}</span>
+          </div>
 
-      <button type="button" data-change-status="ACOLHIDO" class="btn-touch btn-emerald w-full">
-        <span>✅ CHEGOU E FICOU (ACOLHIDO)</span>
-      </button>
+          ${
+            !canManageOutcome && r.status !== 'ABORDAGEM'
+              ? `<div class="rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs font-semibold text-blue-900 leading-relaxed">
+                  🔒 A confirmação de chegada e acolhimento é feita apenas pela equipe de <strong>Acolhedores</strong> na Casa.
+                </div>`
+              : ''
+          }
 
-      <button type="button" data-change-status="NAO_CHEGOU" class="btn-touch btn-danger w-full">
-        <span>❌ NÃO CHEGOU NO ÔNIBUS</span>
-      </button>
-
-      <button type="button" data-change-status="EVADIU" class="btn-touch bg-slate-700 text-white w-full">
-        <span>🚪 FICOU, MAS FOI EMBORA</span>
-      </button>
-    </div>
+          ${
+            actionButtons.length
+              ? `
+            <p class="text-[11px] font-bold text-slate-400 pt-1">
+              ${isFinal ? 'Mudar status (se a situação mudou):' : 'Próximo passo:'}
+            </p>
+            <div class="space-y-2">
+              ${actionButtons
+                .map(
+                  (b) => `<button type="button" data-change-status="${b.status}" class="btn-touch ${b.cls} w-full min-h-[52px] text-sm">${b.label}</button>`
+                )
+                .join('')}
+            </div>
+          `
+              : ''
+          }
+        </div>
+      `;
+    })()}
 
     <!-- Notas rápidas (1 toque) -->
     <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
@@ -1630,6 +1684,7 @@ async function openDetailModal(rescueId) {
       nickname: $('#ed-nick').value,
       approachLocation: $('#ed-loc').value,
       busLine: $('#ed-bus').value,
+      busPlate: $('#ed-bus-plate')?.value || '',
       notes: $('#ed-notes').value,
     });
     ui.detailEditing = false;
@@ -1644,6 +1699,15 @@ async function openDetailModal(rescueId) {
       showToast(`Registrado: ${btn.dataset.quickNote}`, 'success');
       await openDetailModal(r.id);
     });
+  });
+
+  $('#btn-detail-copy-wa')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(buildWhatsAppText(r));
+      showToast('Texto copiado!', 'success');
+    } catch {
+      showToast('Não foi possível copiar.', 'warning');
+    }
   });
 
   $('#btn-detail-add-cost')?.addEventListener('click', () => {
@@ -1772,6 +1836,9 @@ function initEvents() {
     renderAuthState();
   });
 
+  // Botão do avatar / "Olá, ..." no cabeçalho sempre volta para o Início
+  $('#header-home-btn')?.addEventListener('click', () => switchTab('home'));
+
   // Modo Noite (persiste no navegador)
   const savedNight = localStorage.getItem(CONFIG.THEME_KEY) === 'night';
   if (savedNight) document.body.classList.add('night-mode');
@@ -1797,19 +1864,11 @@ function initEvents() {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  // Fechar modais (OBS: modal-new-rescue SÓ fecha pelo botão voltar ou pelos 3 botões de salvar)
+  // Fechar modais: NENHUM modal fecha clicando fora da tela — apenas pelo botão Voltar ou salvar
   $$('[data-close-sheet]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.detailEditing = false;
       closeSheet(btn.dataset.closeSheet);
-    });
-  });
-  $$('.sheet-backdrop').forEach((backdrop) => {
-    backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop && backdrop.id !== 'modal-new-rescue') {
-        ui.detailEditing = false;
-        closeSheet(backdrop.id);
-      }
     });
   });
 

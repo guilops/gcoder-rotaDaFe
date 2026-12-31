@@ -389,6 +389,7 @@ export async function createResgate(payload) {
     tags: Array.isArray(payload.tags) ? payload.tags : [],
     notes: (payload.notes || '').trim(),
     busLine: (payload.busLine || '').trim(),
+    busPlate: (payload.busPlate || '').trim(),
     dropPoint: (payload.dropPoint || 'Ponto da Casa de Recuperação').trim(),
     etaAt: payload.etaAt || null,
     status: payload.status || (payload.busLine ? 'NO_ONIBUS' : 'ABORDAGEM'),
@@ -618,7 +619,7 @@ export async function addQuickEvent(rescueId, note) {
 export async function updateResgate(rescueId, patch = {}) {
   const rescue = store.state.rescues.find((r) => r.id === rescueId);
   if (!rescue) throw new Error('Resgate não encontrado.');
-  const allowed = ['personName', 'nickname', 'approachLocation', 'busLine', 'dropPoint', 'notes'];
+  const allowed = ['personName', 'nickname', 'approachLocation', 'busLine', 'busPlate', 'dropPoint', 'notes'];
   allowed.forEach((k) => {
     if (patch[k] !== undefined) rescue[k] = String(patch[k]).trim();
   });

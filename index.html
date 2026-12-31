@@ -124,15 +124,15 @@
       <!-- Cabeçalho Navy fixo no topo -->
       <header class="sticky top-0 z-30 bg-[#0F172A] text-white px-4 pt-3.5 pb-4 shadow-md">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-3 min-w-0">
-            <div id="header-avatar" class="w-11 h-11 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white font-black text-base flex items-center justify-center border-2 border-white/20 shrink-0">
-              PM
+          <button id="header-home-btn" type="button" title="Voltar para o Início" class="header-home-btn flex items-center gap-3 min-w-0">
+            <div id="header-avatar" class="relative w-11 h-11 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white font-black text-base flex items-center justify-center border-2 border-white/25 shrink-0 shadow-md">
+              AD
             </div>
             <div class="min-w-0">
-              <p id="header-greeting" class="text-[17px] font-extrabold leading-tight truncate">Olá, Pr. Marcos</p>
-              <p id="header-role" class="text-xs font-semibold text-amber-400 leading-tight truncate">Perfil Missionário</p>
+              <p id="header-greeting" class="text-[17px] font-extrabold leading-tight truncate text-white">Olá, Administrador</p>
+              <p id="header-role" class="text-xs font-semibold text-amber-400 leading-tight truncate">Perfil Admin</p>
             </div>
-          </div>
+          </button>
 
           <div class="flex items-center gap-1.5 shrink-0">
             <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-tight text-slate-200 bg-white/10 px-2.5 py-1.5 rounded-full">
@@ -276,6 +276,13 @@
                 Linha / Número do Ônibus
               </label>
               <input id="nr-bus" type="text" placeholder="Ex: Linha 412 - Terminal Tietê" class="input-touch" />
+            </div>
+
+            <div>
+              <label for="nr-bus-plate" class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
+                Placa / Prefixo do Carro <span class="text-slate-400 font-normal">(opcional)</span>
+              </label>
+              <input id="nr-bus-plate" type="text" placeholder="Ex: ABC-1234 ou Carro 4120" class="input-touch" />
             </div>
 
             <div>
