@@ -1725,7 +1725,7 @@ async function openNewRescueModal() {
   $('#nr-drop').value = '';
   $('#nr-location-other').classList.add('hidden');
   $('#nr-reunion-alert').classList.add('hidden');
-  $('#nr-photo-drop').classList.remove('hidden');
+  $('#btn-nr-camera').classList.remove('hidden');
   $('#nr-photo-preview-wrap').classList.add('hidden');
 
   renderNewRescueChips();
@@ -1773,7 +1773,7 @@ async function captureRescuePhoto() {
   ui.selectedPhotoBase64 = dataUrl;
   $('#nr-photo-preview').src = dataUrl;
   $('#nr-photo-size').textContent = `Comprimida: ~${approxKB} KB`;
-  $('#nr-photo-drop').classList.add('hidden');
+  $('#btn-nr-camera').classList.add('hidden');
   $('#nr-photo-preview-wrap').classList.remove('hidden');
   stopRescueCamera();
   closeSheet('modal-camera');
@@ -2386,7 +2386,7 @@ function initEvents() {
       ui.selectedPhotoBase64 = dataUrl;
       $('#nr-photo-preview').src = dataUrl;
       $('#nr-photo-size').textContent = `Comprimida: ~${approxKB} KB`;
-      $('#nr-photo-drop').classList.add('hidden');
+      $('#btn-nr-camera').classList.add('hidden');
       $('#nr-photo-preview-wrap').classList.remove('hidden');
       showToast(`Foto salva leve (~${approxKB} KB)!`, 'success');
     } catch (err) {
@@ -2403,7 +2403,7 @@ function initEvents() {
       ui.selectedPhotoBase64 = dataUrl;
       $('#nr-photo-preview').src = dataUrl;
       $('#nr-photo-size').textContent = `Comprimida: ~${approxKB} KB`;
-      $('#nr-photo-drop').classList.add('hidden');
+      $('#btn-nr-camera').classList.add('hidden');
       $('#nr-photo-preview-wrap').classList.remove('hidden');
       showToast(`Foto carregada (~${approxKB} KB)!`, 'success');
     } catch (err) {
@@ -2415,7 +2415,7 @@ function initEvents() {
     ui.selectedPhotoBase64 = null;
     $('#nr-photo-input').value = '';
     $('#nr-photo-upload').value = '';
-    $('#nr-photo-drop').classList.remove('hidden');
+    $('#btn-nr-camera').classList.remove('hidden');
     $('#nr-photo-preview-wrap').classList.add('hidden');
   });
 
