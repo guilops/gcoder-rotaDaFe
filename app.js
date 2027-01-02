@@ -985,6 +985,24 @@ function getAdminDateRange() {
   return { start: '', end: '', label: 'Todo o histórico' };
 }
 
+async function fillChurchAddressFromCep(cepSelector, addressSelector, citySelector) {
+  const input = $(cepSelector);
+  const cep = String(input?.value || '').replace(/\D/g, '');
+  if (cep.length !== 8) return;
+  input.value = cep.slice(0, 5) + '-' + cep.slice(5);
+  try {
+    const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+    const data = await response.json();
+    if (data.erro) throw new Error('CEP não encontrado.');
+    const address = [data.logradouro, data.bairro].filter(Boolean).join(', ');
+    $(addressSelector).value = address;
+    $(citySelector).value = [data.localidade, data.uf].filter(Boolean).join(' / ');
+    $(addressSelector).focus();
+  } catch (err) {
+    showToast(err.message || 'Não foi possível consultar o CEP.', 'warning');
+  }
+}
+
 async function renderAdminView() {
   const allRescues = await getResgates();
   const allCosts = await getCustos();
@@ -1243,6 +1261,7 @@ async function renderAdminView() {
         </div>
       </div>
       <form id="form-church-settings" class="space-y-2.5">
+        <input id="church-cep" required inputmode="numeric" maxlength="9" class="input-touch" value="${esc(church.cep)}" placeholder="CEP — digite primeiro" />
         <input id="church-name" required class="input-touch" value="${esc(church.name)}" placeholder="Nome da igreja" />
         <input id="church-address" required class="input-touch" value="${esc(church.address)}" placeholder="Endereço da igreja / casa de acolhimento" />
         <div class="grid grid-cols-2 gap-2">
@@ -1250,6 +1269,8 @@ async function renderAdminView() {
           <input id="church-phone" class="input-touch" value="${esc(church.phone)}" placeholder="Telefone fixo" />
         </div>
         <input id="church-whatsapp" required class="input-touch" value="${esc(church.whatsapp)}" placeholder="WhatsApp da igreja (ex.: 5511999999999)" />
+        <input id="church-contact-name" class="input-touch" value="${esc(church.contactName)}" placeholder="Nome da pessoa responsável" />
+        <input id="church-contact-phone" class="input-touch" value="${esc(church.contactPhone)}" placeholder="Telefone do responsável" />
         <button type="submit" class="btn-touch btn-emerald w-full">
           <i data-lucide="save" class="w-5 h-5"></i>
           <span>Salvar dados da igreja</span>
@@ -1260,14 +1281,17 @@ async function renderAdminView() {
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
       <h3 class="text-base font-extrabold text-slate-900">Minhas igrejas (${churches.length})</h3>
       <div class="space-y-2">
-        ${churches.map((c) => `<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><p class="text-sm font-extrabold text-slate-900">${esc(c.name)}</p><p class="text-xs font-semibold text-slate-500">${esc(c.address)}${c.city ? ` • ${esc(c.city)}` : ''}</p><p class="text-xs text-emerald-700 font-bold">WhatsApp: ${esc(c.whatsapp || 'não informado')}</p></div>`).join('')}
+        ${churches.map((c) => `<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><p class="text-sm font-extrabold text-slate-900">${esc(c.name)}</p><p class="text-xs font-semibold text-slate-500">${esc(c.address)}${c.city ? ` • ${esc(c.city)}` : ''}${c.cep ? ` • CEP ${esc(c.cep)}` : ''}</p><p class="text-xs text-emerald-700 font-bold">WhatsApp: ${esc(c.whatsapp || 'não informado')}</p>${c.contactName ? `<p class="text-xs text-slate-500">Responsável: ${esc(c.contactName)}${c.contactPhone ? ` • ${esc(c.contactPhone)}` : ''}</p>` : ''}</div>`).join('')}
       </div>
       <form id="form-new-church" class="border-t border-slate-200 pt-3 space-y-2.5">
         <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Cadastrar outra igreja</p>
+        <input id="new-church-cep" required inputmode="numeric" maxlength="9" class="input-touch" placeholder="CEP — digite primeiro" />
         <input id="new-church-name" required class="input-touch" placeholder="Nome da igreja" />
         <input id="new-church-address" required class="input-touch" placeholder="Endereço" />
         <div class="grid grid-cols-2 gap-2"><input id="new-church-city" class="input-touch" placeholder="Cidade" /><input id="new-church-whatsapp" class="input-touch" placeholder="WhatsApp" /></div>
         <input id="new-church-phone" class="input-touch" placeholder="Telefone fixo" />
+        <input id="new-church-contact-name" class="input-touch" placeholder="Pessoa responsável" />
+        <input id="new-church-contact-phone" class="input-touch" placeholder="Telefone do responsável" />
         <button type="submit" class="btn-touch btn-outline w-full"><i data-lucide="plus" class="w-5 h-5"></i><span>Adicionar igreja</span></button>
       </form>
     </div>
@@ -1372,10 +1396,13 @@ async function renderAdminView() {
     try {
       const saved = await saveChurchSettings({
         name: $('#church-name').value,
+        cep: $('#church-cep').value,
         address: $('#church-address').value,
         city: $('#church-city').value,
         phone: $('#church-phone').value,
         whatsapp: $('#church-whatsapp').value,
+        contactName: $('#church-contact-name').value,
+        contactPhone: $('#church-contact-phone').value,
       });
       CONFIG.WHATSAPP_PHONE = saved.whatsapp;
       showToast('Dados da igreja salvos!', 'success');
@@ -1388,11 +1415,14 @@ async function renderAdminView() {
   $('#form-new-church')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      await createChurch({ name: $('#new-church-name').value, address: $('#new-church-address').value, city: $('#new-church-city').value, phone: $('#new-church-phone').value, whatsapp: $('#new-church-whatsapp').value });
+      await createChurch({ name: $('#new-church-name').value, cep: $('#new-church-cep').value, address: $('#new-church-address').value, city: $('#new-church-city').value, phone: $('#new-church-phone').value, whatsapp: $('#new-church-whatsapp').value, contactName: $('#new-church-contact-name').value, contactPhone: $('#new-church-contact-phone').value });
       showToast('Igreja adicionada!', 'success');
       renderAdminView();
     } catch (err) { showToast(err.message, 'error'); }
   });
+
+  $('#church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#church-cep', '#church-address', '#church-city'));
+  $('#new-church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#new-church-cep', '#new-church-address', '#new-church-city'));
 
   $('#nu-churches').innerHTML = churches.map((c) => `<label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold"><input type="checkbox" name="nu-church" value="${esc(c.id)}" class="w-4 h-4 accent-orange-600" /> <span>${esc(c.name)}</span></label>`).join('');
 

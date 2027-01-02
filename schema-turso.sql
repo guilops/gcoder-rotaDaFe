@@ -76,10 +76,13 @@ VALUES
 CREATE TABLE IF NOT EXISTS churches (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  cep TEXT,
   phone TEXT,
   whatsapp TEXT,
   address TEXT NOT NULL,
   city TEXT,
+  contact_name TEXT,
+  contact_phone TEXT,
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
