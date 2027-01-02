@@ -25,6 +25,8 @@ import {
   deleteCusto,
   getUsers,
   createUser,
+  getChurchSettings,
+  saveChurchSettings,
   toggleUserActive,
   updateUserPassword,
   exportFullBackupJson,
@@ -163,7 +165,7 @@ function showToast(message, type = 'info') {
   el.innerHTML = `<span>${esc(message)}</span>`;
   el.onclick = () => el.classList.remove('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 900);
 }
 
 // ----------------------------------------------------------------------------
@@ -275,7 +277,7 @@ function buildWhatsAppSummaryUrl(list, filterKey) {
     });
   }
 
-  lines.push('', 'Enviado pelo Rota da Fé App 🙏');
+  lines.push('', 'Enviado pelo Rota da Fé 🙏');
 
   const phone = (CONFIG.WHATSAPP_PHONE || '').replace(/\D/g, '');
   return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
@@ -982,6 +984,7 @@ async function renderAdminView() {
   const allRescues = await getResgates();
   const allCosts = await getCustos();
   const users = await getUsers();
+  const church = await getChurchSettings();
   const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
 
   const range = getAdminDateRange();
@@ -1164,7 +1167,7 @@ async function renderAdminView() {
         ui.deferredInstallPrompt
           ? `<button type="button" id="btn-install-pwa" class="btn-touch btn-emerald w-full">
               <i data-lucide="smartphone" class="w-5 h-5"></i>
-              <span>Instalar Rota da Fé App no Celular</span>
+              <span>Instalar Rota da Fé no Celular</span>
             </button>`
           : ''
       }
@@ -1212,6 +1215,32 @@ async function renderAdminView() {
           )
           .join('')}
       </div>
+    </div>
+
+    <!-- Igreja / Casa de Acolhimento -->
+    <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm p-4 space-y-3">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+          <i data-lucide="church" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Igreja / Casa de Acolhimento</h3>
+          <p class="text-xs font-semibold text-slate-500">Destino padrão e contatos usados nos avisos</p>
+        </div>
+      </div>
+      <form id="form-church-settings" class="space-y-2.5">
+        <input id="church-name" required class="input-touch" value="${esc(church.name)}" placeholder="Nome da igreja" />
+        <input id="church-address" required class="input-touch" value="${esc(church.address)}" placeholder="Endereço da igreja / casa de acolhimento" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="church-city" class="input-touch" value="${esc(church.city)}" placeholder="Cidade" />
+          <input id="church-phone" class="input-touch" value="${esc(church.phone)}" placeholder="Telefone fixo" />
+        </div>
+        <input id="church-whatsapp" required class="input-touch" value="${esc(church.whatsapp)}" placeholder="WhatsApp da igreja (ex.: 5511999999999)" />
+        <button type="submit" class="btn-touch btn-emerald w-full">
+          <i data-lucide="save" class="w-5 h-5"></i>
+          <span>Salvar dados da igreja</span>
+        </button>
+      </form>
     </div>
 
     <!-- Banco de Dados & Turso -->
@@ -1309,6 +1338,24 @@ async function renderAdminView() {
 
   $('#btn-open-new-user')?.addEventListener('click', () => openSheet('modal-new-user'));
 
+  $('#form-church-settings')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const saved = await saveChurchSettings({
+        name: $('#church-name').value,
+        address: $('#church-address').value,
+        city: $('#church-city').value,
+        phone: $('#church-phone').value,
+        whatsapp: $('#church-whatsapp').value,
+      });
+      CONFIG.WHATSAPP_PHONE = saved.whatsapp;
+      showToast('Dados da igreja salvos!', 'success');
+      renderAdminView();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
   $('#btn-install-pwa')?.addEventListener('click', async () => {
     if (!ui.deferredInstallPrompt) return;
     ui.deferredInstallPrompt.prompt();
@@ -1379,7 +1426,7 @@ function updateEtaPreview() {
   });
 }
 
-function openNewRescueModal() {
+async function openNewRescueModal() {
   ui.selectedPhotoBase64 = null;
   ui.selectedReunionId = null;
   ui.selectedLocation = LOCATION_OPTIONS[0];
@@ -1387,7 +1434,8 @@ function openNewRescueModal() {
   ui.selectedEtaMin = 45;
 
   $('#form-new-rescue').reset();
-  $('#nr-drop').value = 'Ponto da Casa de Recuperação';
+  const church = await getChurchSettings();
+  $('#nr-drop').value = church.name && church.address ? `${church.name} — ${church.address}` : 'Ponto de acolhimento';
   $('#nr-location-other').classList.add('hidden');
   $('#nr-reunion-alert').classList.add('hidden');
   $('#nr-photo-drop').classList.remove('hidden');
@@ -1823,7 +1871,7 @@ function initEvents() {
         password: $('#login-password').value,
       });
       $('#login-password').value = '';
-      showToast('Bem-vindo ao Rota da Fé App!', 'success');
+      showToast('Bem-vindo à Rota da Fé!', 'success');
       renderAuthState();
     } catch (err) {
       showToast(err.message, 'error');

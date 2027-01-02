@@ -4,8 +4,10 @@ export const CONFIG = {
   MODE: "TURSO",
   TURSO_URL: "libsql://rotadafedb-guilops.aws-sa-east-1.turso.io",
   TURSO_AUTH_TOKEN: "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTg4NTI4MDgsImlkIjoiMDFhMmQzZWYtMWQwMS03ODE1LWEzOTUtZjVkNDdhMzU2YzFjIiwia2lkIjoiUGFMZXdUZUZYZV94c3Y2ZUZ6eXVuMDVkbWNvd2E3WlR4S3pYRjg5VTRNUSIsInJpZCI6ImI0YzUwNTljLTU0YWItNDUwYy1hZjcyLTMwMWEzMzIwZjhlMyJ9.e46AbQIBi163YezvzZwjUw_P2BqSdM80dQ277OGKevD3kE6En8DBjPHLHM3RG9WL5gqBtJ9sJQx9ZCvGtpokCw",
-  APP_NAME: "Rota da Fé App",
-  WHATSAPP_PHONE: "5511953687653",
+  APP_NAME: "Rota da Fé",
+  WHATSAPP_PHONE: "",
+  CHURCH_NAME: "",
+  CHURCH_ADDRESS: "",
   THEME_KEY: "rota_da_fe_theme_v1",
 };
 const db=createClient({url:CONFIG.TURSO_URL,authToken:CONFIG.TURSO_AUTH_TOKEN});
@@ -32,8 +34,11 @@ const rescue=r=>r&&({id:r.id,personName:r.person_name,nickname:r.nickname||"",ph
 const cost=r=>({id:r.id,rescueId:r.rescue_id,category:r.category,amountCents:Number(r.amount_cents),description:r.description,missionaryId:r.missionary_id,incurredOn:r.incurred_on,createdAt:r.created_at});
 const event=r=>({id:r.id,rescueId:r.rescue_id,fromStatus:r.from_status,toStatus:r.to_status,note:r.note||"",actorId:r.actor_id,actorName:r.actor_name,createdAt:r.created_at});
 const select="SELECT r.*,m.name missionary_name,w.name welcomer_name FROM rescues r LEFT JOIN users m ON m.id=r.missionary_id LEFT JOIN users w ON w.id=r.welcomer_id ";
-async function admin(){await db.execute({sql:"INSERT OR IGNORE INTO users(id,username,name,email,password,role,team,phone,active,created_at) VALUES(?,?,?,?,?,?,?,?,1,?)",args:["u-adm-1","admin","Administrador","admin@rotadafe.org","admin@123","ADMIN","Liderança Pastoral","(11) 95368-7653",now()]});}
-export async function login({username,password}={}){await admin();const v=String(username||"").trim(),q=await db.execute({sql:"SELECT * FROM users WHERE (LOWER(username)=LOWER(?) OR LOWER(email)=LOWER(?)) AND password=? AND active=1 LIMIT 1",args:[v,v,String(password||"").trim()]});if(!q.rows[0])throw Error("Usuário ou senha inválidos.");currentUser=user(q.rows[0]);return currentUser;}
+async function churchTable(){await db.execute("CREATE TABLE IF NOT EXISTS church_settings (id INTEGER PRIMARY KEY CHECK(id=1),name TEXT NOT NULL,phone TEXT,whatsapp TEXT,address TEXT,city TEXT,updated_at TEXT NOT NULL)");await db.execute({sql:"INSERT OR IGNORE INTO church_settings(id,name,phone,whatsapp,address,city,updated_at) VALUES(1,?,?,?,?,?,?)",args:["Minha Igreja","","","Ponto de acolhimento","São Paulo",now()]});}
+export async function getChurchSettings(){await churchTable();const q=await db.execute("SELECT * FROM church_settings WHERE id=1");const r=q.rows[0];return {id:1,name:r.name,phone:r.phone||"",whatsapp:r.whatsapp||"",address:r.address||"",city:r.city||"",updatedAt:r.updated_at};}
+export async function saveChurchSettings({name,phone,whatsapp,address,city}){await churchTable();const c={name:String(name||"Minha Igreja").trim(),phone:String(phone||"").trim(),whatsapp:String(whatsapp||"").trim(),address:String(address||"").trim(),city:String(city||"").trim()};await db.execute({sql:"UPDATE church_settings SET name=?,phone=?,whatsapp=?,address=?,city=?,updated_at=? WHERE id=1",args:[c.name,c.phone,c.whatsapp,c.address,c.city,now()]});CONFIG.WHATSAPP_PHONE=c.whatsapp;CONFIG.CHURCH_NAME=c.name;CONFIG.CHURCH_ADDRESS=c.address;return c;}
+async function admin(){await churchTable();await db.execute({sql:"INSERT OR IGNORE INTO users(id,username,name,email,password,role,team,phone,active,created_at) VALUES(?,?,?,?,?,?,?,?,1,?)",args:["u-adm-1","admin","Administrador","admin@rotadafe.org","admin@123","ADMIN","Liderança Pastoral","(11) 95368-7653",now()]});}
+export async function login({username,password}={}){await admin();const v=String(username||"").trim(),q=await db.execute({sql:"SELECT * FROM users WHERE (LOWER(username)=LOWER(?) OR LOWER(email)=LOWER(?)) AND password=? AND active=1 LIMIT 1",args:[v,v,String(password||"").trim()]});if(!q.rows[0])throw Error("Usuário ou senha inválidos.");currentUser=user(q.rows[0]);const church=await getChurchSettings();CONFIG.WHATSAPP_PHONE=church.whatsapp||CONFIG.WHATSAPP_PHONE;CONFIG.CHURCH_NAME=church.name;CONFIG.CHURCH_ADDRESS=church.address;return currentUser;}
 export async function logout(){currentUser=null;} export function getCurrentUser(){return currentUser;}
 export async function getResgates({status="ALL",search=""}={}){const s=String(search||"").trim(),l="%"+s.toLowerCase()+"%",q=await db.execute({sql:select+"WHERE (?='ALL' OR r.status=?) AND (?='' OR LOWER(r.person_name) LIKE ? OR LOWER(COALESCE(r.nickname,'')) LIKE ? OR LOWER(COALESCE(r.approach_location,'')) LIKE ? OR LOWER(COALESCE(r.bus_line,'')) LIKE ?) ORDER BY CASE r.status WHEN 'NO_ONIBUS' THEN 0 WHEN 'CHEGOU' THEN 1 WHEN 'ABORDAGEM' THEN 2 ELSE 3 END,r.updated_at DESC",args:[status,status,s,l,l,l,l]});return q.rows.map(rescue);}
 export async function getResgateById(x){const q=await db.execute({sql:select+"WHERE r.id=?",args:[x]});if(!q.rows[0])return null;const [e,c]=await Promise.all([db.execute({sql:"SELECT * FROM rescue_events WHERE rescue_id=? ORDER BY created_at DESC",args:[x]}),db.execute({sql:"SELECT * FROM mission_costs WHERE rescue_id=? ORDER BY created_at DESC",args:[x]})]);return {...rescue(q.rows[0]),events:e.rows.map(event),costs:c.rows.map(cost)};}

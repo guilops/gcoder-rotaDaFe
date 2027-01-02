@@ -58,3 +58,18 @@ CREATE INDEX IF NOT EXISTS idx_rescues_updated_at ON rescues(updated_at);
 CREATE INDEX IF NOT EXISTS idx_rescue_events_rescue_id ON rescue_events(rescue_id);
 CREATE INDEX IF NOT EXISTS idx_mission_costs_created_at ON mission_costs(created_at);
 
+CREATE TABLE IF NOT EXISTS church_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  name TEXT NOT NULL,
+  phone TEXT,
+  whatsapp TEXT,
+  address TEXT,
+  city TEXT,
+  updated_at TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO church_settings
+  (id, name, phone, whatsapp, address, city, updated_at)
+VALUES
+  (1, 'Minha Igreja', '', '', 'Ponto de acolhimento', 'São Paulo', datetime('now'));
+
