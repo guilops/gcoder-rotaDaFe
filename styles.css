@@ -25,6 +25,8 @@ html,
 body {
   margin: 0;
   padding: 0;
+  min-width: 320px;
+  overflow-x: hidden;
   background: #0B1120;
   color: var(--rdf-text);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -356,6 +358,14 @@ body {
   padding-top: 18px;
 }
 
+#login-screen > div:first-child {
+  width: 100%;
+}
+
+#btn-request-access {
+  line-height: 1.35;
+}
+
 .login-credit a {
   display: inline-flex;
   align-items: center;
@@ -380,6 +390,15 @@ body {
 }
 
 @media (max-width: 380px) {
+  #login-screen {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  #login-form {
+    padding: 16px;
+  }
+
   .site-credit {
     padding: 9px 12px 11px;
   }

@@ -100,9 +100,10 @@
             <i data-lucide="log-in" class="w-5 h-5"></i>
             <span>Entrar na Rota da Fé</span>
           </button>
+          <a href="/recovery" id="login-recovery-link" class="block text-center text-sm font-bold text-slate-300 underline underline-offset-4">Esqueci minha senha</a>
         </form>
 
-        <button type="button" id="btn-request-access" class="w-full rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-sm font-extrabold text-emerald-300 transition active:scale-[.98]">
+        <button type="button" id="btn-request-access" class="mb-4 w-full rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-sm font-extrabold text-emerald-300 transition active:scale-[.98]">
           Solicite hoje seu acesso 100% gratuito
         </button>
 
@@ -123,6 +124,18 @@
           <img src="./gcoder-logo-white.svg" alt="gcoder.com.br" />
         </a>
       </footer>
+    </section>
+
+    <section id="recovery-screen" class="hidden min-h-[100dvh] flex-col bg-[#0F172A] text-white px-5 py-8">
+      <div class="m-auto w-full max-w-md">
+        <div class="mb-6 flex items-center gap-3"><img src="./icon.svg" alt="Rota da Fé" class="h-12 w-12 rounded-2xl" /><div><h1 class="text-2xl font-black">Recuperar senha</h1><p class="text-sm text-slate-300">Rota da Fé</p></div></div>
+        <form id="form-recovery" class="rounded-2xl border border-slate-700 bg-slate-800/80 p-5 space-y-4">
+          <p class="text-sm leading-relaxed text-slate-300">Informe seu usuário ou e-mail. O administrador analisará sua solicitação de recuperação.</p>
+          <input id="recovery-identity" required class="input-touch bg-slate-900/90 border-slate-700 text-white placeholder-slate-500" placeholder="Usuário ou e-mail" autocomplete="username" />
+          <button type="submit" class="btn-touch btn-primary w-full"><i data-lucide="key-round" class="w-5 h-5"></i><span>Solicitar recuperação</span></button>
+          <a href="/" id="back-to-login" class="block text-center text-sm font-bold text-emerald-300">Voltar para o login</a>
+        </form>
+      </div>
     </section>
 
     <!-- ======================== MODAL: SOLICITAÇÃO DE ACESSO ======================== -->

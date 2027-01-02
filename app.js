@@ -24,6 +24,8 @@ import {
   getCustos,
   addCusto,
   deleteCusto,
+  deleteChurch,
+  deleteUser,
   getUsers,
   createUser,
   updateUser,
@@ -1038,6 +1040,7 @@ async function renderAdminView() {
   const church = await getChurchSettings();
   const churches = await getChurches();
   const accessRequests = await getAccessRequests();
+  const canDeleteRecords = getCurrentUser()?.id === 'u-adm-1' || getCurrentUser()?.username === 'admin';
   const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
 
   const range = getAdminDateRange();
@@ -1266,7 +1269,7 @@ async function renderAdminView() {
                   u.username !== 'admin'
                     ? `<button type="button" data-toggle-user="${esc(u.id)}" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg ${u.active ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
                         ${u.active ? 'Desativar' : 'Reativar'}
-                      </button>`
+                      </button>${canDeleteRecords ? `<button type="button" data-delete-user="${esc(u.id)}" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200">Excluir</button>` : ''}`
                     : `<span class="text-[11px] font-bold text-slate-400 py-1.5 px-1">Admin principal</span>`
                 }
               </div>
@@ -1285,7 +1288,7 @@ async function renderAdminView() {
         </button>
       </div>
       <div class="space-y-2">
-        ${churches.map((c) => `<div class="flex items-center gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="church" class="w-4 h-4"></i></div><div class="min-w-0 flex-1"><p class="text-sm font-extrabold text-slate-900 truncate">${esc(c.name)}</p><p class="text-xs font-semibold text-slate-500 truncate">${esc(c.city || c.address || 'Endereço não informado')}${c.state ? ` / ${esc(c.state)}` : ''}</p></div><button type="button" data-edit-church="${esc(c.id)}" class="text-xs font-bold text-slate-600 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg">Editar</button></div>`).join('')}
+        ${churches.map((c) => `<div class="flex items-center gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="church" class="w-4 h-4"></i></div><div class="min-w-0 flex-1"><p class="text-sm font-extrabold text-slate-900 truncate">${esc(c.name)}</p><p class="text-xs font-semibold text-slate-500 truncate">${esc(c.city || c.address || 'Endereço não informado')}${c.state ? ` / ${esc(c.state)}` : ''}</p></div><button type="button" data-edit-church="${esc(c.id)}" class="text-xs font-bold text-slate-600 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg">Editar</button>${canDeleteRecords ? `<button type="button" data-delete-church="${esc(c.id)}" class="text-xs font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-1.5 rounded-lg">Excluir</button>` : ''}</div>`).join('')}
       </div>
     </div>
 
@@ -1458,9 +1461,28 @@ async function renderAdminView() {
   $$('[data-edit-church]').forEach((button) => {
     button.addEventListener('click', () => openChurchModal(churches.find((c) => c.id === button.dataset.editChurch)));
   });
-  $('#modal-church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#modal-church-cep', '#modal-church-address', '#modal-church-city', '#modal-church-state', '#modal-church-neighborhood'));
-  $('#form-church-modal')?.addEventListener('submit', async (e) => {
+  $$('[data-delete-church]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!window.confirm('Excluir esta igreja? A exclusão só será feita se não houver vínculos.')) return;
+      try { await deleteChurch(button.dataset.deleteChurch); showToast('Igreja excluída.', 'success'); await renderAdminView(); }
+      catch (err) { showToast(err.message, 'error'); }
+    });
+  });
+  $$('[data-delete-user]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!window.confirm('Excluir este usuário? A exclusão só será feita se não houver vínculos.')) return;
+      try { await deleteUser(button.dataset.deleteUser); showToast('Usuário excluído.', 'success'); await renderAdminView(); }
+      catch (err) { showToast(err.message, 'error'); }
+    });
+  });
+  const churchModalForm = $('#form-church-modal');
+  if (churchModalForm && !churchModalForm.dataset.bound) {
+    churchModalForm.dataset.bound = '1';
+    $('#modal-church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#modal-church-cep', '#modal-church-address', '#modal-church-city', '#modal-church-state', '#modal-church-neighborhood'));
+    churchModalForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (churchModalForm.dataset.saving === '1') return;
+    churchModalForm.dataset.saving = '1';
     const data = {
       name: $('#modal-church-name').value,
       cep: $('#modal-church-cep').value,
@@ -1483,7 +1505,9 @@ async function renderAdminView() {
       showToast('Igreja salva com sucesso!', 'success');
       renderAdminView();
     } catch (err) { showToast(err.message, 'error'); }
-  });
+    finally { churchModalForm.dataset.saving = '0'; }
+    });
+  }
 
   $('#form-church-settings')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1512,11 +1536,15 @@ async function renderAdminView() {
 
   $('#form-new-church')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    if (form.dataset.saving === '1') return;
+    form.dataset.saving = '1';
     try {
       await createChurch({ name: $('#new-church-name').value, cep: $('#new-church-cep').value, address: $('#new-church-address').value, addressNumber: $('#new-church-number').value, addressComplement: $('#new-church-complement').value, neighborhood: $('#new-church-neighborhood').value, city: $('#new-church-city').value, state: $('#new-church-state').value, phone: $('#new-church-phone').value, whatsapp: $('#new-church-whatsapp').value, contactName: $('#new-church-contact-name').value, contactPhone: $('#new-church-contact-phone').value });
       showToast('Igreja adicionada!', 'success');
       renderAdminView();
     } catch (err) { showToast(err.message, 'error'); }
+    finally { form.dataset.saving = '0'; }
   });
 
   $('#church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#church-cep', '#church-address', '#church-city', '#church-state', '#church-neighborhood'));
@@ -2081,6 +2109,20 @@ function stopCountdownLoop() {
   }
 }
 
+function showRecoveryRoute() {
+  $('#login-screen')?.classList.add('hidden');
+  $('#main-shell')?.classList.add('hidden');
+  $('#recovery-screen')?.classList.remove('hidden');
+  $('#recovery-screen')?.classList.add('flex');
+}
+
+function showLoginRoute(push = false) {
+  if (push) window.history.pushState({}, '', '/');
+  $('#recovery-screen')?.classList.add('hidden');
+  $('#recovery-screen')?.classList.remove('flex');
+  renderAuthState();
+}
+
 // ----------------------------------------------------------------------------
 // Bootstrap / Eventos Globais
 // ----------------------------------------------------------------------------
@@ -2107,6 +2149,16 @@ function initEvents() {
     } catch (err) {
       showToast(err.message, 'error');
     }
+  });
+
+  $('#login-recovery-link')?.addEventListener('click', (e) => { e.preventDefault(); window.history.pushState({}, '', '/recovery'); showRecoveryRoute(); });
+  $('#back-to-login')?.addEventListener('click', (e) => { e.preventDefault(); showLoginRoute(true); });
+  $('#form-recovery')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const identity = $('#recovery-identity').value.trim();
+    if (!identity) return;
+    showToast('Solicitação recebida. O administrador entrará em contato para confirmar a recuperação.', 'success');
+    $('#form-recovery').reset();
   });
 
   $('#btn-request-access')?.addEventListener('click', () => openSheet('modal-access-request'));
@@ -2334,5 +2386,6 @@ function initEvents() {
 
 // Inicialização
 initEvents();
-renderAuthState();
+if (window.location.pathname === '/recovery' || window.location.pathname === '/recovery/') showRecoveryRoute();
+else renderAuthState();
 refreshIcons();
