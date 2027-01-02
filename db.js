@@ -78,7 +78,30 @@ export async function addQuickEvent(x,n){const r=await getResgateById(x);if(!r)t
 export async function updateResgate(x,p={}){const map={personName:"person_name",nickname:"nickname",approachLocation:"approach_location",busLine:"bus_line",busPlate:"bus_plate",dropPoint:"drop_point",notes:"notes"},set=[],args=[];Object.keys(map).forEach(k=>{if(p[k]!==undefined){set.push(map[k]+"=?");args.push(String(p[k]).trim());}});if(!set.length)return getResgateById(x);args.push(now(),x);await db.execute({sql:"UPDATE rescues SET "+set.join(",")+",updated_at=? WHERE id=?",args});return getResgateById(x);}
 export async function toggleUserActive(x){const q=await db.execute({sql:"UPDATE users SET active=CASE active WHEN 1 THEN 0 ELSE 1 END WHERE id=? AND username<>'admin' RETURNING *",args:[x]});if(!q.rows[0])throw Error("Usuário não encontrado ou não pode ser desativado.");return user(q.rows[0]);}
 export async function updateUserPassword(x,p){if(String(p||"").trim().length<4)throw Error("A senha deve ter pelo menos 4 caracteres.");await db.execute({sql:"UPDATE users SET password=? WHERE id=?",args:[String(p).trim(),x]});}
-export async function resetDemo(){throw Error("A limpeza do banco está desativada.");}
+// Restaura o ambiente para uma apresentação nova, preservando somente o admin principal.
+// A operação é idempotente: pode ser executada quantas vezes forem necessárias.
+export async function resetDemo(){
+  await churchTable();
+  await accessRequestTable();
+
+  await db.batch([
+    {sql:"DELETE FROM rescue_events"},
+    {sql:"DELETE FROM rescue_churches"},
+    {sql:"DELETE FROM mission_costs"},
+    {sql:"DELETE FROM rescues"},
+    {sql:"DELETE FROM access_requests"},
+    {sql:"DELETE FROM user_churches WHERE user_id<>'u-adm-1'"},
+    {sql:"DELETE FROM users WHERE id<>'u-adm-1'"},
+    {sql:"DELETE FROM churches WHERE id<>'church-default'"},
+    {sql:"UPDATE users SET username='admin',name='Administrador',email='admin@rotadafe.org',password='admin@123',role='ADMIN',team='Liderança Pastoral',phone='',active=1 WHERE id='u-adm-1'"},
+    {sql:"INSERT OR IGNORE INTO users(id,username,name,email,password,role,team,phone,active,created_at) VALUES('u-adm-1','admin','Administrador','admin@rotadafe.org','admin@123','ADMIN','Liderança Pastoral','',1,?)",args:[now()]},
+    {sql:"DELETE FROM user_churches WHERE user_id='u-adm-1'"},
+    {sql:"INSERT INTO user_churches(user_id,church_id,created_at) VALUES('u-adm-1','church-default',?)",args:[now()]},
+    {sql:"UPDATE church_settings SET name='Minha Igreja',phone='',whatsapp='',address='Ponto de acolhimento',city='',updated_at=? WHERE id=1",args:[now()]},
+    {sql:"UPDATE churches SET name='Minha Igreja',cep='',phone='',whatsapp='',address='Ponto de acolhimento',address_number='',address_complement='',neighborhood='',city='',state='',contact_name='',contact_phone='',active=1,updated_at=? WHERE id='church-default'",args:[now()]},
+  ],"write");
+  return true;
+}
 export async function exportFullBackupJson(){const [u,r,e,c]=await Promise.all([db.execute("SELECT * FROM users"),db.execute("SELECT * FROM rescues"),db.execute("SELECT * FROM rescue_events"),db.execute("SELECT * FROM mission_costs")]);return JSON.stringify({exportedAt:now(),app:CONFIG.APP_NAME,data:{users:u.rows,rescues:r.rows,rescueEvents:e.rows,missionCosts:c.rows}},null,2);}
 export async function importFullBackupJson(){throw Error("Importação de backup local desativada.");}
 export async function exportCsvData(){const rs=await getResgates(),cs=await getCustos(),lines=[["TIPO","DATA","NOME/DESCRICAO","LOCAL/CATEGORIA","STATUS","LINHA_ONIBUS","VALOR_BRL"].join(";")];rs.forEach(r=>lines.push(["RESGATE",r.createdAt,r.personName,r.approachLocation,STATUS_META[r.status]?.label||r.status,r.busLine||"-",""].join(";")));cs.forEach(c=>lines.push(["CUSTO",c.incurredOn,c.description,c.category,"PAGO","-",(c.amountCents/100).toFixed(2)].join(";")));return lines.join("\\n");}

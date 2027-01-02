@@ -1361,7 +1361,7 @@ async function renderAdminView() {
         Conectado diretamente ao <strong>Turso</strong>. Os resgates, usuários, eventos e custos ficam salvos no banco de dados.
       </p>
       <button type="button" id="btn-reset-demo" class="mt-1 text-xs font-bold text-red-300 underline">
-        Limpar cadastros salvos neste navegador
+        Resetar ambiente de apresentação (manter apenas admin)
       </button>
     </div>
   `;
@@ -1589,13 +1589,17 @@ async function renderAdminView() {
   });
 
   $('#btn-reset-demo')?.addEventListener('click', async () => {
-    if (!window.confirm('Tem certeza? Isso vai apagar todos os resgates e custos salvos neste navegador (o login admin será mantido).')) {
+    if (!window.confirm('Tem certeza? Isso vai apagar resgates, custos, usuários, igrejas e solicitações. Somente o admin será mantido e a configuração voltará ao padrão.')) {
       return;
     }
-    await resetDemo();
-    showToast('Cadastros limpos. Login admin mantido.', 'success');
-    await updateBellBadge();
-    renderAdminView();
+    try {
+      await resetDemo();
+      showToast('Ambiente resetado. Login admin mantido.', 'success');
+      await updateBellBadge();
+      await renderCurrentTab();
+    } catch (err) {
+      showToast(err.message || 'Não foi possível resetar o ambiente.', 'error');
+    }
   });
 
   // Mantém referência de userMap sem warnings
@@ -1897,25 +1901,25 @@ async function openDetailModal(rescueId) {
           status: 'CHEGOU',
           label: '📍 Chegou no ponto',
           cls: 'bg-purple-700 text-white shadow-md',
-          allow: canManageOutcome && r.status === 'NO_ONIBUS',
+              allow: canManageOutcome && !isFinal && r.status === 'NO_ONIBUS',
         },
         {
           status: 'ACOLHIDO',
           label: '✅ Ficou na Casa (Acolhido)',
           cls: 'btn-emerald',
-          allow: canManageOutcome && r.status !== 'ACOLHIDO',
+              allow: canManageOutcome && !isFinal,
         },
         {
           status: 'NAO_CHEGOU',
           label: '❌ Não apareceu no ônibus',
           cls: 'btn-danger',
-          allow: canManageOutcome && r.status !== 'NAO_CHEGOU',
+              allow: canManageOutcome && !isFinal,
         },
         {
           status: 'EVADIU',
           label: '🚪 Saiu da Casa (Foi embora)',
           cls: 'bg-slate-700 text-white',
-          allow: canManageOutcome && r.status !== 'EVADIU',
+              allow: canManageOutcome && !isFinal,
         },
       ].filter((b) => b.allow);
 
