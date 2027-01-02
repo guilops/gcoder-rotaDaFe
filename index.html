@@ -454,6 +454,31 @@
     </div>
   </div>
 
+    <!-- Modal de Igreja / Casa de Acolhimento -->
+    <div id="modal-church" class="sheet-backdrop" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-close-sheet="modal-church" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+            <h2 id="church-modal-title" class="text-lg font-extrabold">Nova Igreja/Casa</h2>
+          </div>
+        </div>
+        <form id="form-church-modal" class="sheet-body p-4 space-y-3.5">
+          <input id="church-modal-id" type="hidden" />
+          <input id="modal-church-cep" required inputmode="numeric" maxlength="9" class="input-touch" placeholder="CEP — digite primeiro" />
+          <input id="modal-church-name" required class="input-touch" placeholder="Nome da igreja / casa de acolhimento" />
+          <input id="modal-church-address" required class="input-touch" placeholder="Logradouro" />
+          <div class="grid grid-cols-2 gap-2"><input id="modal-church-number" class="input-touch" placeholder="Número" /><input id="modal-church-complement" class="input-touch" placeholder="Complemento" /></div>
+          <input id="modal-church-neighborhood" class="input-touch" placeholder="Bairro" />
+          <div class="grid grid-cols-2 gap-2"><input id="modal-church-city" class="input-touch" placeholder="Cidade" /><input id="modal-church-state" maxlength="2" class="input-touch" placeholder="UF" /></div>
+          <input id="modal-church-phone" class="input-touch" placeholder="Telefone fixo" />
+          <input id="modal-church-whatsapp" class="input-touch" placeholder="WhatsApp da igreja" />
+          <input id="modal-church-contact-name" class="input-touch" placeholder="Pessoa responsável" />
+          <input id="modal-church-contact-phone" class="input-touch" placeholder="Telefone do responsável" />
+          <button type="submit" class="btn-touch btn-emerald w-full"><i data-lucide="save" class="w-5 h-5"></i><span>Salvar igreja</span></button>
+        </form>
+      </div>
+    </div>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

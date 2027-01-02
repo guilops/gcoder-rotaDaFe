@@ -985,7 +985,7 @@ function getAdminDateRange() {
   return { start: '', end: '', label: 'Todo o histórico' };
 }
 
-async function fillChurchAddressFromCep(cepSelector, addressSelector, citySelector) {
+async function fillChurchAddressFromCep(cepSelector, addressSelector, citySelector, stateSelector, neighborhoodSelector) {
   const input = $(cepSelector);
   const cep = String(input?.value || '').replace(/\D/g, '');
   if (cep.length !== 8) return;
@@ -994,13 +994,33 @@ async function fillChurchAddressFromCep(cepSelector, addressSelector, citySelect
     const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
     const data = await response.json();
     if (data.erro) throw new Error('CEP não encontrado.');
-    const address = [data.logradouro, data.bairro].filter(Boolean).join(', ');
+    const address = data.logradouro || '';
     $(addressSelector).value = address;
-    $(citySelector).value = [data.localidade, data.uf].filter(Boolean).join(' / ');
+    $(neighborhoodSelector).value = data.bairro || '';
+    $(citySelector).value = data.localidade || '';
+    $(stateSelector).value = data.uf || '';
     $(addressSelector).focus();
   } catch (err) {
     showToast(err.message || 'Não foi possível consultar o CEP.', 'warning');
   }
+}
+
+function openChurchModal(church = null) {
+  $('#church-modal-id').value = church?.id || '';
+  $('#church-modal-title').textContent = church ? 'Editar Igreja/Casa' : 'Nova Igreja/Casa';
+  $('#modal-church-cep').value = church?.cep || '';
+  $('#modal-church-name').value = church?.name || '';
+  $('#modal-church-address').value = church?.address || '';
+  $('#modal-church-number').value = church?.addressNumber || '';
+  $('#modal-church-complement').value = church?.addressComplement || '';
+  $('#modal-church-neighborhood').value = church?.neighborhood || '';
+  $('#modal-church-city').value = church?.city || '';
+  $('#modal-church-state').value = church?.state || '';
+  $('#modal-church-phone').value = church?.phone || '';
+  $('#modal-church-whatsapp').value = church?.whatsapp || '';
+  $('#modal-church-contact-name').value = church?.contactName || '';
+  $('#modal-church-contact-phone').value = church?.contactPhone || '';
+  openSheet('modal-church');
 }
 
 async function renderAdminView() {
@@ -1249,6 +1269,19 @@ async function renderAdminView() {
       </div>
     </div>
 
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <h3 class="text-base font-extrabold text-slate-900">Igrejas/Casas de Acolhimento (${churches.length})</h3>
+        <button type="button" id="btn-open-new-church" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full whitespace-nowrap">
+          + Nova Igreja/Casa
+        </button>
+      </div>
+      <div class="space-y-2">
+        ${churches.map((c) => `<div class="flex items-center gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="church" class="w-4 h-4"></i></div><div class="min-w-0 flex-1"><p class="text-sm font-extrabold text-slate-900 truncate">${esc(c.name)}</p><p class="text-xs font-semibold text-slate-500 truncate">${esc(c.city || c.address || 'Endereço não informado')}${c.state ? ` / ${esc(c.state)}` : ''}</p></div><button type="button" data-edit-church="${esc(c.id)}" class="text-xs font-bold text-slate-600 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg">Editar</button></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="hidden">
     <!-- Igreja / Casa de Acolhimento -->
     <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm p-4 space-y-3">
       <div class="flex items-center gap-2">
@@ -1265,7 +1298,13 @@ async function renderAdminView() {
         <input id="church-name" required class="input-touch" value="${esc(church.name)}" placeholder="Nome da igreja" />
         <input id="church-address" required class="input-touch" value="${esc(church.address)}" placeholder="Endereço da igreja / casa de acolhimento" />
         <div class="grid grid-cols-2 gap-2">
+          <div class="col-span-2 grid grid-cols-2 gap-2">
+            <input id="church-number" class="input-touch" value="${esc(church.addressNumber)}" placeholder="Número" />
+            <input id="church-complement" class="input-touch" value="${esc(church.addressComplement)}" placeholder="Complemento" />
+          </div>
+          <input id="church-neighborhood" class="input-touch" value="${esc(church.neighborhood)}" placeholder="Bairro" />
           <input id="church-city" class="input-touch" value="${esc(church.city)}" placeholder="Cidade" />
+          <input id="church-state" maxlength="2" class="input-touch" value="${esc(church.state)}" placeholder="UF" />
           <input id="church-phone" class="input-touch" value="${esc(church.phone)}" placeholder="Telefone fixo" />
         </div>
         <input id="church-whatsapp" required class="input-touch" value="${esc(church.whatsapp)}" placeholder="WhatsApp da igreja (ex.: 5511999999999)" />
@@ -1288,12 +1327,17 @@ async function renderAdminView() {
         <input id="new-church-cep" required inputmode="numeric" maxlength="9" class="input-touch" placeholder="CEP — digite primeiro" />
         <input id="new-church-name" required class="input-touch" placeholder="Nome da igreja" />
         <input id="new-church-address" required class="input-touch" placeholder="Endereço" />
-        <div class="grid grid-cols-2 gap-2"><input id="new-church-city" class="input-touch" placeholder="Cidade" /><input id="new-church-whatsapp" class="input-touch" placeholder="WhatsApp" /></div>
+        <div class="grid grid-cols-2 gap-2"><input id="new-church-number" class="input-touch" placeholder="Número" /><input id="new-church-complement" class="input-touch" placeholder="Complemento" /></div>
+        <input id="new-church-neighborhood" class="input-touch" placeholder="Bairro" />
+        <div class="grid grid-cols-2 gap-2"><input id="new-church-city" class="input-touch" placeholder="Cidade" /><input id="new-church-state" maxlength="2" class="input-touch" placeholder="UF" /></div>
+        <input id="new-church-whatsapp" class="input-touch" placeholder="WhatsApp" />
         <input id="new-church-phone" class="input-touch" placeholder="Telefone fixo" />
         <input id="new-church-contact-name" class="input-touch" placeholder="Pessoa responsável" />
         <input id="new-church-contact-phone" class="input-touch" placeholder="Telefone do responsável" />
         <button type="submit" class="btn-touch btn-outline w-full"><i data-lucide="plus" class="w-5 h-5"></i><span>Adicionar igreja</span></button>
       </form>
+    </div>
+
     </div>
 
     <!-- Banco de Dados & Turso -->
@@ -1391,6 +1435,37 @@ async function renderAdminView() {
 
   $('#btn-open-new-user')?.addEventListener('click', () => openSheet('modal-new-user'));
 
+  $('#btn-open-new-church')?.addEventListener('click', () => openChurchModal());
+  $$('[data-edit-church]').forEach((button) => {
+    button.addEventListener('click', () => openChurchModal(churches.find((c) => c.id === button.dataset.editChurch)));
+  });
+  $('#modal-church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#modal-church-cep', '#modal-church-address', '#modal-church-city', '#modal-church-state', '#modal-church-neighborhood'));
+  $('#form-church-modal')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+      name: $('#modal-church-name').value,
+      cep: $('#modal-church-cep').value,
+      address: $('#modal-church-address').value,
+      addressNumber: $('#modal-church-number').value,
+      addressComplement: $('#modal-church-complement').value,
+      neighborhood: $('#modal-church-neighborhood').value,
+      city: $('#modal-church-city').value,
+      state: $('#modal-church-state').value,
+      phone: $('#modal-church-phone').value,
+      whatsapp: $('#modal-church-whatsapp').value,
+      contactName: $('#modal-church-contact-name').value,
+      contactPhone: $('#modal-church-contact-phone').value,
+    };
+    try {
+      const churchId = $('#church-modal-id').value;
+      if (churchId) await updateChurch(churchId, data);
+      else await createChurch(data);
+      closeSheet('modal-church');
+      showToast('Igreja salva com sucesso!', 'success');
+      renderAdminView();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+
   $('#form-church-settings')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
@@ -1398,7 +1473,11 @@ async function renderAdminView() {
         name: $('#church-name').value,
         cep: $('#church-cep').value,
         address: $('#church-address').value,
+        addressNumber: $('#church-number').value,
+        addressComplement: $('#church-complement').value,
+        neighborhood: $('#church-neighborhood').value,
         city: $('#church-city').value,
+        state: $('#church-state').value,
         phone: $('#church-phone').value,
         whatsapp: $('#church-whatsapp').value,
         contactName: $('#church-contact-name').value,
@@ -1415,14 +1494,14 @@ async function renderAdminView() {
   $('#form-new-church')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      await createChurch({ name: $('#new-church-name').value, cep: $('#new-church-cep').value, address: $('#new-church-address').value, city: $('#new-church-city').value, phone: $('#new-church-phone').value, whatsapp: $('#new-church-whatsapp').value, contactName: $('#new-church-contact-name').value, contactPhone: $('#new-church-contact-phone').value });
+      await createChurch({ name: $('#new-church-name').value, cep: $('#new-church-cep').value, address: $('#new-church-address').value, addressNumber: $('#new-church-number').value, addressComplement: $('#new-church-complement').value, neighborhood: $('#new-church-neighborhood').value, city: $('#new-church-city').value, state: $('#new-church-state').value, phone: $('#new-church-phone').value, whatsapp: $('#new-church-whatsapp').value, contactName: $('#new-church-contact-name').value, contactPhone: $('#new-church-contact-phone').value });
       showToast('Igreja adicionada!', 'success');
       renderAdminView();
     } catch (err) { showToast(err.message, 'error'); }
   });
 
-  $('#church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#church-cep', '#church-address', '#church-city'));
-  $('#new-church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#new-church-cep', '#new-church-address', '#new-church-city'));
+  $('#church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#church-cep', '#church-address', '#church-city', '#church-state', '#church-neighborhood'));
+  $('#new-church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#new-church-cep', '#new-church-address', '#new-church-city', '#new-church-state', '#new-church-neighborhood'));
 
   $('#nu-churches').innerHTML = churches.map((c) => `<label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold"><input type="checkbox" name="nu-church" value="${esc(c.id)}" class="w-4 h-4 accent-orange-600" /> <span>${esc(c.name)}</span></label>`).join('');
 

@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS church_settings (
 INSERT OR IGNORE INTO church_settings
   (id, name, phone, whatsapp, address, city, updated_at)
 VALUES
-  (1, 'Minha Igreja', '', '', 'Ponto de acolhimento', 'São Paulo', datetime('now'));
+  (1, 'Minha Igreja', '', '', 'Ponto de acolhimento', '', datetime('now'));
 
 CREATE TABLE IF NOT EXISTS churches (
   id TEXT PRIMARY KEY,
@@ -80,7 +80,11 @@ CREATE TABLE IF NOT EXISTS churches (
   phone TEXT,
   whatsapp TEXT,
   address TEXT NOT NULL,
+  address_number TEXT,
+  address_complement TEXT,
+  neighborhood TEXT,
   city TEXT,
+  state TEXT,
   contact_name TEXT,
   contact_phone TEXT,
   active INTEGER NOT NULL DEFAULT 1,
