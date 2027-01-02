@@ -17,6 +17,7 @@ import {
   getResgateById,
   findMatchesByName,
   createResgate,
+  linkResgateChurch,
   updateStatus,
   addQuickEvent,
   updateResgate,
@@ -27,6 +28,10 @@ import {
   createUser,
   getChurchSettings,
   saveChurchSettings,
+  getChurches,
+  createChurch,
+  updateChurch,
+  setUserChurches,
   toggleUserActive,
   updateUserPassword,
   exportFullBackupJson,
@@ -985,6 +990,15 @@ async function renderAdminView() {
   const allCosts = await getCustos();
   const users = await getUsers();
   const church = await getChurchSettings();
+  const churches = await getChurches();
+  if ($('#nr-church')) {
+  $('#nr-church').innerHTML = '<option value="">Selecione a igreja</option>' + churches.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} — ${esc(c.address)}</option>`).join('');
+  if (churches.length === 1) $('#nr-church').value = churches[0].id;
+  $('#nr-church').onchange = () => {
+    const selected = churches.find((c) => c.id === $('#nr-church').value);
+    $('#nr-drop').value = selected ? `${selected.name} — ${selected.address}` : '';
+  };
+  }
   const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
 
   const range = getAdminDateRange();
@@ -1224,7 +1238,7 @@ async function renderAdminView() {
           <i data-lucide="church" class="w-5 h-5"></i>
         </div>
         <div>
-          <h3 class="text-base font-extrabold text-slate-900">Igreja / Casa de Acolhimento</h3>
+          <h3 class="text-base font-extrabold text-slate-900">Igreja padrão / Casa de Acolhimento</h3>
           <p class="text-xs font-semibold text-slate-500">Destino padrão e contatos usados nos avisos</p>
         </div>
       </div>
@@ -1240,6 +1254,21 @@ async function renderAdminView() {
           <i data-lucide="save" class="w-5 h-5"></i>
           <span>Salvar dados da igreja</span>
         </button>
+      </form>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <h3 class="text-base font-extrabold text-slate-900">Minhas igrejas (${churches.length})</h3>
+      <div class="space-y-2">
+        ${churches.map((c) => `<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><p class="text-sm font-extrabold text-slate-900">${esc(c.name)}</p><p class="text-xs font-semibold text-slate-500">${esc(c.address)}${c.city ? ` • ${esc(c.city)}` : ''}</p><p class="text-xs text-emerald-700 font-bold">WhatsApp: ${esc(c.whatsapp || 'não informado')}</p></div>`).join('')}
+      </div>
+      <form id="form-new-church" class="border-t border-slate-200 pt-3 space-y-2.5">
+        <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Cadastrar outra igreja</p>
+        <input id="new-church-name" required class="input-touch" placeholder="Nome da igreja" />
+        <input id="new-church-address" required class="input-touch" placeholder="Endereço" />
+        <div class="grid grid-cols-2 gap-2"><input id="new-church-city" class="input-touch" placeholder="Cidade" /><input id="new-church-whatsapp" class="input-touch" placeholder="WhatsApp" /></div>
+        <input id="new-church-phone" class="input-touch" placeholder="Telefone fixo" />
+        <button type="submit" class="btn-touch btn-outline w-full"><i data-lucide="plus" class="w-5 h-5"></i><span>Adicionar igreja</span></button>
       </form>
     </div>
 
@@ -1356,6 +1385,17 @@ async function renderAdminView() {
     }
   });
 
+  $('#form-new-church')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await createChurch({ name: $('#new-church-name').value, address: $('#new-church-address').value, city: $('#new-church-city').value, phone: $('#new-church-phone').value, whatsapp: $('#new-church-whatsapp').value });
+      showToast('Igreja adicionada!', 'success');
+      renderAdminView();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+
+  $('#nu-churches').innerHTML = churches.map((c) => `<label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold"><input type="checkbox" name="nu-church" value="${esc(c.id)}" class="w-4 h-4 accent-orange-600" /> <span>${esc(c.name)}</span></label>`).join('');
+
   $('#btn-install-pwa')?.addEventListener('click', async () => {
     if (!ui.deferredInstallPrompt) return;
     ui.deferredInstallPrompt.prompt();
@@ -1434,6 +1474,13 @@ async function openNewRescueModal() {
   ui.selectedEtaMin = 45;
 
   $('#form-new-rescue').reset();
+  const churches = await getChurches();
+  $('#nr-church').innerHTML = '<option value="">Selecione a igreja</option>' + churches.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} — ${esc(c.address)}</option>`).join('');
+  if (churches.length === 1) $('#nr-church').value = churches[0].id;
+  $('#nr-church').onchange = () => {
+    const selected = churches.find((c) => c.id === $('#nr-church').value);
+    $('#nr-drop').value = selected ? `${selected.name} — ${selected.address}` : '';
+  };
   const church = await getChurchSettings();
   $('#nr-drop').value = church.name && church.address ? `${church.name} — ${church.address}` : 'Ponto de acolhimento';
   $('#nr-location-other').classList.add('hidden');
@@ -1465,11 +1512,19 @@ function readNewRescueFormData(statusOverride) {
     notes: $('#nr-notes').value.trim(),
     busLine: $('#nr-bus').value.trim(),
     busPlate: ($('#nr-bus-plate')?.value || '').trim(),
+    churchId: $('#nr-church').value,
     dropPoint: $('#nr-drop').value.trim() || 'Ponto da Casa de Recuperação',
     etaAt: statusOverride === 'ABORDAGEM' ? null : etaAt,
     status: statusOverride,
     reunionOfId: ui.selectedReunionId,
   };
+}
+
+async function createLinkedRescue(data) {
+  if (!data.churchId) throw new Error('Selecione a igreja de destino.');
+  const saved = await createResgate(data);
+  await linkResgateChurch(saved.id, data.churchId);
+  return { ...saved, churchId: data.churchId };
 }
 
 // Alerta de Reencontro / Histórico ao digitar nome ou apelido
@@ -1963,7 +2018,7 @@ function initEvents() {
       showToast('Informe o nome do irmão.', 'error');
       return;
     }
-    await createResgate(data);
+    await createLinkedRescue(data);
     closeSheet('modal-new-rescue');
     playArrivalChime();
     showToast(`${data.personName} cadastrado e alerta enviado!`, 'success');
@@ -1979,7 +2034,7 @@ function initEvents() {
       showToast('Informe o nome do irmão.', 'error');
       return;
     }
-    await createResgate(data);
+    await createLinkedRescue(data);
     closeSheet('modal-new-rescue');
     showToast(`${data.personName} salvo em Abordagem.`, 'success');
     await updateBellBadge();
@@ -1994,7 +2049,7 @@ function initEvents() {
       $('#nr-name')?.focus();
       return;
     }
-    const saved = await createResgate(data);
+    const saved = await createLinkedRescue(data);
     closeSheet('modal-new-rescue');
     playArrivalChime();
     showToast(`${saved.personName} salvo e abrindo WhatsApp!`, 'success');
@@ -2034,6 +2089,7 @@ function initEvents() {
         role: $('#nu-role').value,
         team: $('#nu-team').value,
         phone: $('#nu-phone').value,
+        churchIds: $$('input[name="nu-church"]:checked').map((input) => input.value),
       });
       closeSheet('modal-new-user');
       $('#form-new-user').reset();

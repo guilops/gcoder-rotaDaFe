@@ -73,3 +73,32 @@ INSERT OR IGNORE INTO church_settings
 VALUES
   (1, 'Minha Igreja', '', '', 'Ponto de acolhimento', 'São Paulo', datetime('now'));
 
+CREATE TABLE IF NOT EXISTS churches (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT,
+  whatsapp TEXT,
+  address TEXT NOT NULL,
+  city TEXT,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_churches (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  church_id TEXT NOT NULL REFERENCES churches(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, church_id)
+);
+
+CREATE TABLE IF NOT EXISTS rescue_churches (
+  rescue_id TEXT PRIMARY KEY REFERENCES rescues(id) ON DELETE CASCADE,
+  church_id TEXT NOT NULL REFERENCES churches(id),
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_churches_user ON user_churches(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_churches_church ON user_churches(church_id);
+CREATE INDEX IF NOT EXISTS idx_rescue_churches_church ON rescue_churches(church_id);
+

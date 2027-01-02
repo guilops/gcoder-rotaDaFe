@@ -278,6 +278,12 @@
             </div>
 
             <div>
+              <label for="nr-church" class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Igreja de destino</label>
+              <select id="nr-church" required class="input-touch"><option value="">Selecione a igreja</option></select>
+              <p class="text-[11px] font-semibold text-slate-500 mt-1">O endereço será preenchido automaticamente.</p>
+            </div>
+
+            <div>
               <label for="nr-bus-plate" class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
                 Placa / Prefixo do Carro <span class="text-slate-400 font-normal">(opcional)</span>
               </label>
@@ -424,6 +430,10 @@
             <input id="nu-team" type="text" value="Equipe Centro SP" class="input-touch" />
           </div>
           <div>
+            <p class="block text-sm font-bold text-slate-800 mb-1">Igrejas vinculadas</p>
+            <div id="nu-churches" class="space-y-2"></div>
+          </div>
+          <div>
             <label for="nu-phone" class="block text-sm font-bold text-slate-800 mb-1">WhatsApp</label>
             <input id="nu-phone" type="tel" placeholder="(11) 99999-0000" class="input-touch" />
           </div>
@@ -438,7 +448,10 @@
   </div>
 
   <footer class="site-credit" aria-label="Créditos do sistema">
-    Desenvolvido por <a href="https://gcoder.com.br" target="_blank" rel="noopener">gcoder.com.br</a>
+    <a href="https://gcoder.com.br" target="_blank" rel="noopener" aria-label="Desenvolvido por gcoder.com.br">
+      <span>Desenvolvido por</span>
+      <img src="./gcoder-logo-white.svg" alt="gcoder.com.br" />
+    </a>
   </footer>
   <script type="module" src="./app.js"></script>
 </body>
