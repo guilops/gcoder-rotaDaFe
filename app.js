@@ -39,6 +39,10 @@ import {
   importFullBackupJson,
   resetDemo,
   exportCsvData,
+  createAccessRequest,
+  getAccessRequests,
+  approveAccessRequest,
+  rejectAccessRequest,
 } from './db.js';
 
 // ----------------------------------------------------------------------------
@@ -1033,14 +1037,7 @@ async function renderAdminView() {
   const users = await getUsers();
   const church = await getChurchSettings();
   const churches = await getChurches();
-  if ($('#nr-church')) {
-  $('#nr-church').innerHTML = '<option value="">Selecione a igreja</option>' + churches.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} — ${esc(c.address)}</option>`).join('');
-  if (churches.length === 1) $('#nr-church').value = churches[0].id;
-  $('#nr-church').onchange = () => {
-    const selected = churches.find((c) => c.id === $('#nr-church').value);
-    $('#nr-drop').value = selected ? `${selected.name} — ${selected.address}` : '';
-  };
-  }
+  const accessRequests = await getAccessRequests();
   const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
 
   const range = getAdminDateRange();
@@ -1107,6 +1104,10 @@ async function renderAdminView() {
   ];
 
   $('#view-admin').innerHTML = `
+    <div class="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 space-y-3">
+      <div class="flex items-center justify-between gap-3"><div><h3 class="text-base font-extrabold text-slate-900">Solicitações de acesso</h3><p class="text-xs font-semibold text-slate-500">Rascunhos aguardando sua aprovação</p></div><span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-black text-amber-800">${accessRequests.filter((r) => r.status === 'PENDING').length} pendente(s)</span></div>
+      <div class="space-y-2">${accessRequests.length ? accessRequests.map((r) => { const p = r.payload || {}; const c = p.church || {}; const u = p.user || {}; return `<div class="rounded-xl border ${r.status === 'PENDING' ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50'} p-3 space-y-2"><div><p class="text-sm font-extrabold text-slate-900">${esc(r.requester_name || p.requesterName)}</p><p class="text-xs font-semibold text-slate-600">${esc(c.name)} • ${esc(u.email)} • ${esc(ROLE_META[u.role]?.label || u.role)}</p><p class="text-[11px] text-slate-500">${esc(c.address)}, ${esc(c.city || '')} • enviado em ${formatShortDate(r.created_at)}</p></div>${r.status === 'PENDING' ? `<div class="flex gap-2"><button type="button" data-approve-access="${esc(r.id)}" class="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white">Aprovar e ativar</button><button type="button" data-reject-access="${esc(r.id)}" class="rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-extrabold text-red-700">Recusar</button></div>` : `<span class="text-xs font-black ${r.status === 'APPROVED' ? 'text-emerald-700' : 'text-red-700'}">${r.status === 'APPROVED' ? 'APROVADA / ATIVADA' : 'RECUSADA'}</span>`}</div>`; }).join('') : '<p class="text-sm font-semibold text-slate-500">Nenhuma solicitação recebida.</p>'}</div>
+    </div>
     <!-- Filtros de Período -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
       <div class="flex items-center justify-between">
@@ -1376,6 +1377,17 @@ async function renderAdminView() {
     ui.adminEndDate = e.target.value;
     renderAdminView();
   });
+
+  $$('[data-approve-access]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (!window.confirm('Aprovar esta solicitação e ativar a igreja e o usuário?')) return;
+    try { await approveAccessRequest(btn.dataset.approveAccess); showToast('Solicitação aprovada e acesso ativado!', 'success'); await renderAdminView(); }
+    catch (err) { showToast(err.message, 'error'); }
+  }));
+  $$('[data-reject-access]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (!window.confirm('Recusar esta solicitação?')) return;
+    try { await rejectAccessRequest(btn.dataset.rejectAccess); showToast('Solicitação recusada.', 'info'); await renderAdminView(); }
+    catch (err) { showToast(err.message, 'error'); }
+  }));
 
   $('#btn-export-csv')?.addEventListener('click', async () => {
     const csv = await exportCsvData({ startDate: range.start, endDate: range.end });
@@ -2095,6 +2107,31 @@ function initEvents() {
     } catch (err) {
       showToast(err.message, 'error');
     }
+  });
+
+  $('#btn-request-access')?.addEventListener('click', () => openSheet('modal-access-request'));
+  $('#form-access-request')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const requesterName = $('#ar-user-name').value.trim();
+    try {
+      await createAccessRequest({
+        requesterName,
+        church: {
+          name: $('#ar-church-name').value, cep: $('#ar-church-cep').value, address: $('#ar-church-address').value,
+          addressNumber: $('#ar-church-number').value, addressComplement: $('#ar-church-complement').value,
+          neighborhood: $('#ar-church-neighborhood').value, city: $('#ar-church-city').value, state: $('#ar-church-state').value,
+          whatsapp: $('#ar-church-whatsapp').value, contactName: $('#ar-church-contact').value,
+        },
+        user: {
+          name: requesterName, email: $('#ar-user-email').value, phone: $('#ar-user-phone').value,
+          username: $('#ar-user-username').value, password: $('#ar-user-password').value, role: $('#ar-user-role').value,
+          team: 'Equipe da igreja',
+        },
+      });
+      closeSheet('modal-access-request');
+      $('#form-access-request').reset();
+      showToast('Solicitação enviada! Em até 2 dias úteis você será contatado para informarmos o resultado da sua solicitação.', 'success');
+    } catch (err) { showToast(err.message, 'error'); }
   });
 
   // Logout

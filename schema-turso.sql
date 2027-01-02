@@ -109,3 +109,15 @@ CREATE INDEX IF NOT EXISTS idx_user_churches_user ON user_churches(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_churches_church ON user_churches(church_id);
 CREATE INDEX IF NOT EXISTS idx_rescue_churches_church ON rescue_churches(church_id);
 
+CREATE TABLE IF NOT EXISTS access_requests (
+  id TEXT PRIMARY KEY,
+  requester_name TEXT NOT NULL,
+  requester_email TEXT NOT NULL,
+  requester_phone TEXT,
+  payload TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'PENDING',
+  created_at TEXT NOT NULL,
+  reviewed_at TEXT,
+  reviewed_by TEXT
+);
+

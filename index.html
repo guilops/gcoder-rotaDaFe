@@ -102,6 +102,10 @@
           </button>
         </form>
 
+        <button type="button" id="btn-request-access" class="w-full rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-sm font-extrabold text-emerald-300 transition active:scale-[.98]">
+          Solicite hoje seu acesso 100% gratuito
+        </button>
+
         <div class="rounded-2xl bg-slate-800/40 border border-slate-700/60 p-3.5 text-xs text-slate-300 space-y-1">
           <p class="font-bold text-slate-200 flex items-center gap-1.5">
             <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
@@ -120,6 +124,36 @@
         </a>
       </footer>
     </section>
+
+    <!-- ======================== MODAL: SOLICITAÇÃO DE ACESSO ======================== -->
+    <div id="modal-access-request" class="sheet-backdrop" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="bg-[#0F172A] text-white px-4 py-3.5 flex items-center gap-2.5 shrink-0">
+          <button type="button" data-close-sheet="modal-access-request" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+          <div><h2 class="text-lg font-extrabold">Solicitar acesso gratuito</h2><p class="text-xs text-slate-300">Seu cadastro ficará aguardando aprovação</p></div>
+        </div>
+        <form id="form-access-request" class="sheet-body p-4 space-y-3">
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-sm font-semibold text-emerald-900">Preencha os dados da igreja e do primeiro usuário administrador. Nada será ativado antes da análise.</div>
+          <h3 class="text-base font-black text-slate-900 pt-1">Dados da igreja / casa</h3>
+          <input id="ar-church-name" required class="input-touch" placeholder="Nome da igreja / casa de acolhimento" />
+          <input id="ar-church-cep" required inputmode="numeric" maxlength="9" class="input-touch" placeholder="CEP" />
+          <input id="ar-church-address" required class="input-touch" placeholder="Endereço" />
+          <div class="grid grid-cols-2 gap-2"><input id="ar-church-number" class="input-touch" placeholder="Número" /><input id="ar-church-complement" class="input-touch" placeholder="Complemento" /></div>
+          <input id="ar-church-neighborhood" class="input-touch" placeholder="Bairro" />
+          <div class="grid grid-cols-2 gap-2"><input id="ar-church-city" required class="input-touch" placeholder="Cidade" /><input id="ar-church-state" required maxlength="2" class="input-touch" placeholder="UF" /></div>
+          <input id="ar-church-whatsapp" type="tel" inputmode="numeric" class="input-touch" placeholder="WhatsApp da igreja" />
+          <input id="ar-church-contact" class="input-touch" placeholder="Responsável pela igreja" />
+          <h3 class="text-base font-black text-slate-900 pt-2">Seu acesso</h3>
+          <input id="ar-user-name" required class="input-touch" placeholder="Seu nome completo" />
+          <input id="ar-user-email" required type="email" class="input-touch" placeholder="Seu e-mail" />
+          <input id="ar-user-phone" required type="tel" inputmode="numeric" class="input-touch" placeholder="Seu WhatsApp" />
+          <input id="ar-user-username" required autocapitalize="none" class="input-touch" placeholder="Usuário para entrar no sistema" />
+          <input id="ar-user-password" required type="password" minlength="4" class="input-touch" placeholder="Senha (mínimo 4 caracteres)" />
+          <select id="ar-user-role" class="input-touch"><option value="ADMIN">Admin / Pastor</option><option value="MISSIONARIO">Missionário</option><option value="ACOLHEDOR">Acolhedor</option></select>
+          <button type="submit" class="btn-touch btn-emerald w-full mt-2"><i data-lucide="send" class="w-5 h-5"></i><span>Enviar solicitação</span></button>
+        </form>
+      </div>
+    </div>
 
     <!-- ======================== APP PRINCIPAL ======================== -->
     <div id="main-shell" class="hidden flex-1 flex flex-col">
@@ -245,6 +279,7 @@
               <i data-lucide="upload" class="w-4 h-4"></i>
               Escolher foto da galeria ou arquivo
             </label>
+            <div class="my-2 flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-slate-400"><span class="h-px flex-1 bg-slate-200"></span><span>ou</span><span class="h-px flex-1 bg-slate-200"></span></div>
             <label for="nr-photo-input" id="nr-photo-drop" class="photo-dropzone">
               <i data-lucide="camera" class="w-8 h-8 text-orange-600"></i>
               <span class="text-base font-extrabold text-orange-950">Tirar Foto do Irmão</span>
