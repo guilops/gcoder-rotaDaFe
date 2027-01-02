@@ -156,6 +156,24 @@ body {
   box-shadow: 0 4px 12px -4px rgba(234, 88, 12, 0.45);
 }
 
+/* Blocos de escolha do Novo Resgate: dão hierarquia visual sem pré-selecionar opções. */
+.nr-choice-card {
+  border: 1px solid #E2E8F0;
+  border-radius: 20px;
+  padding: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.45);
+}
+.nr-location-card { background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%); border-color: #BFDBFE; }
+.nr-condition-card { background: linear-gradient(135deg, #FFFFFF 0%, #FFF7ED 100%); border-color: #FED7AA; }
+.nr-mood-card { background: linear-gradient(135deg, #FFFFFF 0%, #F5F3FF 100%); border-color: #DDD6FE; }
+.nr-choice-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.nr-choice-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: #FFFFFF; box-shadow: 0 2px 8px -4px rgba(15, 23, 42, .35); font-size: 1.1rem; }
+.nr-choice-help { margin-top: 2px; color: #64748B; font-size: .72rem; font-weight: 600; }
+.nr-location-chip.active { background: #2563EB; border-color: #2563EB; }
+.nr-condition-chip.active { background: #EA580C; border-color: #EA580C; }
+.nr-mood-chip.active { background: #7C3AED; border-color: #7C3AED; }
+
 /* Animação suave de alerta pulsante para irmãos NO_ONIBUS */
 @keyframes pulse-alert {
   0%, 100% {

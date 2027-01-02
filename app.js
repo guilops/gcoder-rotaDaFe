@@ -1642,7 +1642,7 @@ async function renderAdminView() {
 function renderNewRescueChips() {
   $('#nr-location-chips').innerHTML = LOCATION_OPTIONS.map(
     (loc) => `
-      <button type="button" data-loc="${esc(loc)}" class="chip ${ui.selectedLocation === loc ? 'active' : ''}">
+      <button type="button" data-loc="${esc(loc)}" class="chip nr-location-chip ${ui.selectedLocation === loc ? 'active' : ''}">
         ${esc(loc)}
       </button>
     `
@@ -1658,7 +1658,7 @@ function renderNewRescueChips() {
 
   $('#nr-tag-chips').innerHTML = CONDITION_TAGS.map(
     (tag) => `
-      <button type="button" data-tag="${esc(tag)}" class="chip ${ui.selectedTags.has(tag) ? 'active' : ''}">
+      <button type="button" data-tag="${esc(tag)}" class="chip nr-condition-chip ${ui.selectedTags.has(tag) ? 'active' : ''}">
         ${esc(tag)}
       </button>
     `
@@ -1674,7 +1674,7 @@ function renderNewRescueChips() {
   });
 
   $('#nr-mood-chips').innerHTML = MOOD_OPTIONS.map((mood) =>
-    `<button type="button" data-mood="${esc(mood)}" class="chip ${ui.selectedMood === mood ? 'active' : ''}">${esc(mood)}</button>`
+    `<button type="button" data-mood="${esc(mood)}" class="chip nr-mood-chip ${ui.selectedMood === mood ? 'active' : ''}">${esc(mood)}</button>`
   ).join('');
   $$('[data-mood]').forEach((btn) => btn.addEventListener('click', () => {
     ui.selectedMood = btn.dataset.mood;
