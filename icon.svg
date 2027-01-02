@@ -1,25 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Rota da Fé App">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="100%" stop-color="#1E293B"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F97316"/>
-      <stop offset="100%" stop-color="#EA580C"/>
-    </linearGradient>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#1E293B"/><stop offset="100%" stop-color="#090D16"/></linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FDE68A"/><stop offset="50%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#D97706"/></linearGradient>
+    <linearGradient id="roadGrad" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="#FFFBEB"/><stop offset="65%" stop-color="#FCD34D"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+    <radialGradient id="crossGlow" cx="50%" cy="30%" r="35%"><stop offset="0%" stop-color="#FBBF24" stop-opacity="0.45"/><stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <!-- Route arc -->
-  <path d="M108 360 C168 360, 176 260, 256 260 C336 260, 344 156, 404 156"
-        fill="none" stroke="url(#accent)" stroke-width="26" stroke-linecap="round"/>
-  <!-- Origin dot -->
-  <circle cx="108" cy="360" r="22" fill="#F8FAFC"/>
-  <!-- Destination heart/cross badge -->
-  <circle cx="256" cy="184" r="76" fill="#059669"/>
-  <path d="M256 140 V228 M212 184 H300" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round"/>
-  <!-- End dot -->
-  <circle cx="404" cy="156" r="22" fill="#F97316"/>
-  <!-- Wordmark hint -->
-  <text x="256" y="438" text-anchor="middle" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="44" font-weight="800" letter-spacing="1">ROTA DA FÉ</text>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgGrad)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="#F59E0B" stroke-opacity="0.2" stroke-width="3"/>
+  <circle cx="256" cy="155" r="145" fill="url(#crossGlow)"/>
+  <path d="M242 74 H270 V116 H312 V144 H270 V218 H242 V144 H200 V116 H242 Z" fill="url(#goldGrad)"/>
+  <path d="M240 226 C210 175,130 175,118 242 C108 296,152 342,196 368 C164 334,148 292,156 254 C164 218,208 214,240 242 Z" fill="url(#goldGrad)"/>
+  <path d="M272 226 C302 175,382 175,394 242 C404 296,360 342,316 368 C348 334,364 292,356 254 C348 218,304 214,272 242 Z" fill="url(#goldGrad)"/>
+  <path d="M104 252 C96 292,114 356,184 394 L196 376 C142 344,122 296,126 256 C126 246,108 242,104 252 Z" fill="url(#goldGrad)"/>
+  <path d="M408 252 C416 292,398 356,328 394 L316 376 C370 344,390 296,386 256 C386 246,404 242,408 252 Z" fill="url(#goldGrad)"/>
+  <path d="M128 496 C158 412,294 374,272 310 C258 270,224 256,248 218 L264 218 C248 252,286 268,302 312 C328 382,246 424,254 496 Z" fill="url(#roadGrad)"/>
+  <path d="M192 486 C204 446,232 420,254 392" stroke="#D97706" stroke-width="7" stroke-linecap="round" stroke-dasharray="16 14" fill="none"/>
+  <path d="M276 356 C288 332,284 306,268 282" stroke="#D97706" stroke-width="5" stroke-linecap="round" stroke-dasharray="12 11" fill="none"/>
 </svg>

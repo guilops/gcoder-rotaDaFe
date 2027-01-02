@@ -1214,14 +1214,14 @@ async function renderAdminView() {
       </div>
     </div>
 
-    <!-- Banco de Dados & Neon -->
+    <!-- Banco de Dados & Turso -->
     <div class="rounded-2xl bg-slate-900 text-slate-200 p-4 space-y-2">
       <div class="flex items-center gap-2 text-amber-400">
         <i data-lucide="database" class="w-5 h-5"></i>
         <h3 class="text-sm font-extrabold uppercase tracking-wider">Camada de Dados Híbrida</h3>
       </div>
       <p class="text-xs leading-relaxed text-slate-300">
-        Rodando em <strong>memória + localStorage</strong> (100% offline na rua). O arquivo <code>schema.sql</code> está pronto para o <strong>Neon Postgres</strong>.
+        Conectado diretamente ao <strong>Turso</strong>. Os resgates, usuários, eventos e custos ficam salvos no banco de dados.
       </p>
       <button type="button" id="btn-reset-demo" class="mt-1 text-xs font-bold text-red-300 underline">
         Limpar cadastros salvos neste navegador
@@ -1840,11 +1840,10 @@ function initEvents() {
   $('#header-home-btn')?.addEventListener('click', () => switchTab('home'));
 
   // Modo Noite (persiste no navegador)
-  const savedNight = localStorage.getItem(CONFIG.THEME_KEY) === 'night';
+  const savedNight = false;
   if (savedNight) document.body.classList.add('night-mode');
   $('#btn-night-mode')?.addEventListener('click', () => {
     const isNight = document.body.classList.toggle('night-mode');
-    localStorage.setItem(CONFIG.THEME_KEY, isNight ? 'night' : 'light');
     showToast(isNight ? 'Modo Noite ativado 🌙' : 'Modo Claro ativado ☀️', 'info');
   });
 
