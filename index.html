@@ -278,6 +278,11 @@
             <input id="nr-nickname" type="text" placeholder="Ex: Carlinhos, Baiano..." class="input-touch" />
           </div>
 
+          <div>
+            <label for="nr-phone" class="block text-sm font-bold text-slate-800 mb-1.5">Celular do acolhido <span class="text-slate-400 font-medium">(opcional)</span></label>
+            <input id="nr-phone" type="tel" inputmode="tel" placeholder="Se ele tiver um número" class="input-touch" />
+          </div>
+
           <!-- Alerta de Reencontro / Histórico -->
           <div id="nr-reunion-alert" class="hidden rounded-2xl bg-amber-50 border border-amber-300 p-3.5 text-amber-900"></div>
 
@@ -293,11 +298,11 @@
               Escolher foto da galeria ou arquivo
             </label>
             <div class="my-2 flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-slate-400"><span class="h-px flex-1 bg-slate-200"></span><span>ou</span><span class="h-px flex-1 bg-slate-200"></span></div>
-            <label for="nr-photo-input" id="nr-photo-drop" class="photo-dropzone">
+            <button type="button" id="btn-nr-camera" class="photo-dropzone w-full">
               <i data-lucide="camera" class="w-8 h-8 text-orange-600"></i>
               <span class="text-base font-extrabold text-orange-950">Tirar Foto do Irmão</span>
               <span class="text-xs font-medium text-orange-800/80">Abre a câmera &bull; salva leve (~60KB)</span>
-            </label>
+            </button>
             <div id="nr-photo-preview-wrap" class="hidden relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
               <img id="nr-photo-preview" alt="Prévia do irmão" class="w-full h-48 object-cover" />
               <div class="absolute bottom-2 left-2 bg-slate-900/80 text-white text-xs font-bold px-2.5 py-1 rounded-full" id="nr-photo-size">~0 KB</div>
@@ -320,10 +325,21 @@
             <div id="nr-tag-chips" class="flex flex-wrap gap-2"></div>
           </div>
 
+          <div>
+            <p class="text-sm font-bold text-slate-800 mb-2">Como ele está se sentindo?</p>
+            <div id="nr-mood-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+
           <!-- Observações livres -->
           <div>
             <label for="nr-notes" class="block text-sm font-bold text-slate-800 mb-1.5">Observações / Roupa / Pedido de oração</label>
             <textarea id="nr-notes" rows="2" placeholder="Ex: Jaqueta azul, boné cinza, muito disposto..." class="input-touch py-3 min-h-[76px]"></textarea>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+            <p class="text-sm font-bold text-slate-800">Registros rápidos antes do embarque</p>
+            <div id="nr-quick-notes" class="flex flex-wrap gap-2"></div>
+            <p class="text-[11px] font-semibold text-slate-500">Eles entram no histórico mesmo antes de salvar no ônibus.</p>
           </div>
 
           <!-- Dados do Embarque -->
@@ -342,7 +358,7 @@
 
             <div>
               <label for="nr-church" class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Igreja de destino</label>
-              <select id="nr-church" class="input-touch"><option value="">Selecione a igreja (opcional)</option></select>
+              <select id="nr-church" required class="input-touch"><option value="">Selecione a igreja</option></select>
               <p class="text-[11px] font-semibold text-slate-500 mt-1">O endereço será preenchido automaticamente.</p>
             </div>
 
@@ -374,6 +390,11 @@
 
           <!-- Ações finais -->
           <div class="space-y-2.5 pt-1 pb-4">
+            <button type="button" id="btn-nr-cost" class="btn-touch btn-outline w-full">
+              <i data-lucide="banknote" class="w-5 h-5"></i>
+              <span>Lançar custo agora</span>
+            </button>
+
             <button type="submit" data-submit-status="NO_ONIBUS" class="btn-touch btn-primary w-full">
               <i data-lucide="bus" class="w-5 h-5"></i>
               <span>Salvar e Avisar: NO ÔNIBUS</span>
@@ -390,6 +411,31 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <div id="modal-camera" class="sheet-backdrop" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+          <h2 class="text-lg font-extrabold">Tirar foto</h2>
+          <button type="button" data-close-sheet="modal-camera" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="sheet-body p-4 space-y-3">
+          <video id="nr-camera-video" autoplay playsinline class="w-full rounded-2xl bg-black aspect-video object-cover"></video>
+          <canvas id="nr-camera-canvas" class="hidden"></canvas>
+          <button type="button" id="btn-nr-capture" class="btn-touch btn-primary w-full"><i data-lucide="camera" class="w-5 h-5"></i><span>Capturar foto</span></button>
+          <p id="nr-camera-error" class="hidden text-sm font-semibold text-red-700"></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-church-contact" class="sheet-backdrop" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+          <h2 id="church-contact-title" class="text-lg font-extrabold">Escolha a igreja</h2>
+          <button type="button" data-close-sheet="modal-church-contact" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="church-contact-list" class="sheet-body p-4 space-y-2"></div>
       </div>
     </div>
 

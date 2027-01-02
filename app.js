@@ -68,6 +68,7 @@ const CONDITION_TAGS = [
   'Precisa de atendimento médico',
   'Aceitou ajuda',
 ];
+const MOOD_OPTIONS = ['Tranquilo', 'Ansioso', 'Triste', 'Agitado', 'Confuso', 'Sonolento', 'Não informado'];
 
 // ----------------------------------------------------------------------------
 // Estado de Interface
@@ -81,6 +82,7 @@ const ui = {
   selectedLocation: LOCATION_OPTIONS[0],
   selectedTags: new Set(['Com mochila', 'Pedido de oração']),
   selectedEtaMin: 45,
+  selectedMood: '',
   selectedPhotoBase64: null,
   selectedReunionId: null,
   selectedCostCategory: 'PASSAGEM',
@@ -93,6 +95,8 @@ const ui = {
   adminStartDate: '',
   adminEndDate: '',
   detailEditing: false,
+  draftRescueId: '',
+  cameraStream: null,
 };
 
 const QUICK_NOTES = [
@@ -436,9 +440,33 @@ async function renderCurrentTab() {
 // ----------------------------------------------------------------------------
 // ABA: INÍCIO (Dashboard Missionário / Acolhedor / Admin)
 // ----------------------------------------------------------------------------
+function openChurchContactPicker(kind, churches) {
+  const available = churches.filter((church) => kind === 'duty' ? church.phone : church.whatsapp);
+  if (!available.length) {
+    showToast(kind === 'duty' ? 'Nenhum telefone de plantão foi configurado nas suas igrejas.' : 'Nenhum WhatsApp de oração foi configurado nas suas igrejas.', 'warning');
+    return;
+  }
+  const openContact = (church) => {
+    closeSheet('modal-church-contact');
+    if (kind === 'duty') window.location.href = `tel:${String(church.phone).replace(/\D/g, '')}`;
+    else {
+      const text = encodeURIComponent('*ROTA DA FÉ APP* — Preciso de apoio/oração na rua agora! 🙏');
+      window.open(`https://wa.me/${String(church.whatsapp).replace(/\D/g, '')}?text=${text}`, '_blank', 'noopener');
+    }
+  };
+  if (available.length === 1) { openContact(available[0]); return; }
+  $('#church-contact-title').textContent = kind === 'duty' ? 'Escolha o plantão da igreja' : 'Escolha a igreja para pedir oração';
+  $('#church-contact-list').innerHTML = available.map((church) =>
+    `<button type="button" data-contact-church="${esc(church.id)}" class="btn-touch btn-outline w-full justify-start text-left"><span class="font-extrabold">${esc(church.name)}</span><span class="text-xs text-slate-500">${esc(kind === 'duty' ? church.phone : church.whatsapp)}</span></button>`
+  ).join('');
+  $$('[data-contact-church]').forEach((button) => button.addEventListener('click', () => openContact(available.find((church) => church.id === button.dataset.contactChurch))));
+  openSheet('modal-church-contact');
+}
+
 async function renderHomeView() {
   const user = getCurrentUser();
   const rescues = await getResgates();
+  const churches = await getChurches();
   const inTransit = rescues.filter((r) => r.status === 'NO_ONIBUS');
   const approaching = rescues.filter((r) => r.status === 'ABORDAGEM');
   const arrived = rescues.filter((r) => r.status === 'CHEGOU');
@@ -624,19 +652,21 @@ async function renderHomeView() {
           <span class="text-xl block">🚑</span>
           <span class="text-xs font-extrabold text-red-700">SAMU 192</span>
         </a>
-        <a href="tel:11953687653" class="bg-white rounded-2xl border border-slate-200 p-3 text-center shadow-sm active:scale-95 transition">
+        <button type="button" id="btn-home-duty" class="bg-white rounded-2xl border border-slate-200 p-3 text-center shadow-sm active:scale-95 transition">
           <span class="text-xl block">📞</span>
           <span class="text-xs font-extrabold text-slate-800">Plantão</span>
-        </a>
-        <a href="https://wa.me/${(CONFIG.WHATSAPP_PHONE || '').replace(/\D/g, '')}?text=${encodeURIComponent('*ROTA DA FÉ APP* — Preciso de apoio/oração na rua agora! 🙏')}" target="_blank" rel="noopener" class="bg-white rounded-2xl border border-emerald-200 p-3 text-center shadow-sm active:scale-95 transition">
+        </button>
+        <button type="button" id="btn-home-prayer" class="bg-white rounded-2xl border border-emerald-200 p-3 text-center shadow-sm active:scale-95 transition">
           <span class="text-xl block">🙏</span>
           <span class="text-xs font-extrabold text-emerald-700">Pedir Oração</span>
-        </a>
+        </button>
       </div>
     </div>
   `;
 
   $('#btn-home-new-rescue')?.addEventListener('click', openNewRescueModal);
+  $('#btn-home-duty')?.addEventListener('click', () => openChurchContactPicker('duty', churches));
+  $('#btn-home-prayer')?.addEventListener('click', () => openChurchContactPicker('prayer', churches));
   $('#btn-banner-sound')?.addEventListener('click', () => {
     playArrivalChime();
     showToast('Alerta sonoro tocado para a Casa de Recuperação!', 'warning');
@@ -1628,7 +1658,7 @@ function renderNewRescueChips() {
 
   $('#nr-tag-chips').innerHTML = CONDITION_TAGS.map(
     (tag) => `
-      <button type="button" data-tag="${esc(tag)}" class="chip chip-orange ${ui.selectedTags.has(tag) ? 'active' : ''}">
+      <button type="button" data-tag="${esc(tag)}" class="chip ${ui.selectedTags.has(tag) ? 'active' : ''}">
         ${esc(tag)}
       </button>
     `
@@ -1642,6 +1672,27 @@ function renderNewRescueChips() {
       renderNewRescueChips();
     });
   });
+
+  $('#nr-mood-chips').innerHTML = MOOD_OPTIONS.map((mood) =>
+    `<button type="button" data-mood="${esc(mood)}" class="chip ${ui.selectedMood === mood ? 'active' : ''}">${esc(mood)}</button>`
+  ).join('');
+  $$('[data-mood]').forEach((btn) => btn.addEventListener('click', () => {
+    ui.selectedMood = btn.dataset.mood;
+    renderNewRescueChips();
+  }));
+
+  $('#nr-quick-notes').innerHTML = QUICK_NOTES.map((note) =>
+    `<button type="button" data-nr-quick-note="${esc(note)}" class="chip min-h-[38px] text-xs px-3">${esc(note)}</button>`
+  ).join('');
+  $$('[data-nr-quick-note]').forEach((btn) => btn.addEventListener('click', async () => {
+    const draft = await ensureDraftRescue();
+    if (!draft) return;
+    try {
+      await addQuickEvent(draft.id, btn.dataset.nrQuickNote);
+      btn.classList.add('active');
+      showToast(`Registrado: ${btn.dataset.nrQuickNote}`, 'success');
+    } catch (err) { showToast(err.message, 'error'); }
+  }));
 
   updateEtaPreview();
 }
@@ -1658,8 +1709,10 @@ async function openNewRescueModal() {
   ui.selectedPhotoBase64 = null;
   ui.selectedReunionId = null;
   ui.selectedLocation = LOCATION_OPTIONS[0];
-  ui.selectedTags = new Set(['Com mochila', 'Pedido de oração']);
+  ui.selectedTags = new Set();
+  ui.selectedMood = '';
   ui.selectedEtaMin = 45;
+  ui.draftRescueId = '';
 
   $('#form-new-rescue').reset();
   const churches = await getChurches();
@@ -1669,10 +1722,7 @@ async function openNewRescueModal() {
     const selected = churches.find((c) => c.id === $('#nr-church').value);
     $('#nr-drop').value = selected ? `${selected.name} — ${selected.address}` : '';
   };
-  const church = await getChurchSettings();
-  $('#nr-drop').value = church.name && church.address ? `${church.name} — ${church.address}` : 'Ponto de acolhimento';
   $('#nr-drop').value = '';
-  $('#nr-church').onchange = null;
   $('#nr-location-other').classList.add('hidden');
   $('#nr-reunion-alert').classList.add('hidden');
   $('#nr-photo-drop').classList.remove('hidden');
@@ -1686,6 +1736,50 @@ async function openNewRescueModal() {
   }, 80);
 }
 
+async function openRescueCamera() {
+  const error = $('#nr-camera-error');
+  error.classList.add('hidden');
+  if (!navigator.mediaDevices?.getUserMedia) {
+    showToast('A câmera não está disponível neste navegador. Use a galeria.', 'warning');
+    return;
+  }
+  try {
+    ui.cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    $('#nr-camera-video').srcObject = ui.cameraStream;
+    openSheet('modal-camera');
+  } catch (err) {
+    error.textContent = 'Não foi possível abrir a câmera. Verifique a permissão do navegador ou use a galeria.';
+    error.classList.remove('hidden');
+  }
+}
+
+function stopRescueCamera() {
+  ui.cameraStream?.getTracks().forEach((track) => track.stop());
+  ui.cameraStream = null;
+  if ($('#nr-camera-video')) $('#nr-camera-video').srcObject = null;
+}
+
+async function captureRescuePhoto() {
+  const video = $('#nr-camera-video');
+  const canvas = $('#nr-camera-canvas');
+  if (!video.videoWidth) return;
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.72));
+  if (!blob) return;
+  const file = new File([blob], 'camera.jpg', { type: 'image/jpeg' });
+  const { dataUrl, approxKB } = await compressImageFile(file);
+  ui.selectedPhotoBase64 = dataUrl;
+  $('#nr-photo-preview').src = dataUrl;
+  $('#nr-photo-size').textContent = `Comprimida: ~${approxKB} KB`;
+  $('#nr-photo-drop').classList.add('hidden');
+  $('#nr-photo-preview-wrap').classList.remove('hidden');
+  stopRescueCamera();
+  closeSheet('modal-camera');
+  showToast(`Foto salva leve (~${approxKB} KB)!`, 'success');
+}
+
 function readNewRescueFormData(statusOverride) {
   const loc =
     ui.selectedLocation === 'Outro'
@@ -1696,13 +1790,14 @@ function readNewRescueFormData(statusOverride) {
   return {
     personName: $('#nr-name').value.trim(),
     nickname: $('#nr-nickname').value.trim(),
+    phone: $('#nr-phone').value.trim(),
+    mood: ui.selectedMood,
     photoBase64: ui.selectedPhotoBase64,
     approachLocation: loc,
     tags: Array.from(ui.selectedTags),
     notes: $('#nr-notes').value.trim(),
     busLine: $('#nr-bus').value.trim(),
     busPlate: ($('#nr-bus-plate')?.value || '').trim(),
-    dropPoint: $('#nr-drop').value.trim() || ' ',
     churchId: $('#nr-church').value,
     dropPoint: $('#nr-drop').value.trim() || ' ',
     etaAt: statusOverride === 'ABORDAGEM' ? null : etaAt,
@@ -1723,6 +1818,39 @@ async function safelyCreateLinkedRescue(data) {
   } catch (err) {
     console.error('Erro ao salvar resgate:', err);
     showToast(`NÃ£o foi possÃ­vel salvar: ${err.message || 'erro de conexÃ£o'}`, 'error');
+    return null;
+  }
+}
+
+function validateNewRescueData(data) {
+  if (!data.personName) { showToast('Informe o nome do irmão.', 'error'); return false; }
+  if (!data.churchId) { showToast('Selecione a igreja responsável por este atendimento.', 'warning'); return false; }
+  return true;
+}
+
+async function ensureDraftRescue() {
+  if (ui.draftRescueId) return getResgateById(ui.draftRescueId);
+  const data = readNewRescueFormData('ABORDAGEM');
+  if (!validateNewRescueData(data)) return null;
+  const saved = await safelyCreateLinkedRescue(data);
+  if (saved) ui.draftRescueId = saved.id;
+  return saved;
+}
+
+async function persistNewRescue(data, status) {
+  if (!ui.draftRescueId) return createLinkedRescue(data);
+  await updateResgate(ui.draftRescueId, data);
+  if (data.churchId) await linkResgateChurch(ui.draftRescueId, data.churchId);
+  if (status !== 'ABORDAGEM') await updateStatus(ui.draftRescueId, status, { etaAt: data.etaAt, busLine: data.busLine });
+  return getResgateById(ui.draftRescueId);
+}
+
+async function safelyPersistNewRescue(data, status) {
+  try {
+    return await persistNewRescue(data, status);
+  } catch (err) {
+    console.error('Erro ao salvar resgate:', err);
+    showToast(`Não foi possível salvar: ${err.message || 'erro de conexão'}`, 'error');
     return null;
   }
 }
@@ -1812,6 +1940,8 @@ async function openDetailModal(rescueId) {
         <div class="min-w-0 flex-1">
           <h3 class="text-xl font-black text-slate-900 leading-tight">${esc(r.personName)}</h3>
           ${r.nickname ? `<p class="text-sm font-bold text-slate-500">"${esc(r.nickname)}"</p>` : ''}
+          ${r.phone ? `<p class="text-xs font-bold text-slate-600 mt-1">📱 ${esc(r.phone)}</p>` : ''}
+          ${r.mood ? `<p class="text-xs font-bold text-indigo-700 mt-1">Humor: ${esc(r.mood)}</p>` : ''}
           <p class="text-xs font-semibold text-slate-500 mt-1">📍 ${esc(r.approachLocation)}</p>
           <p class="text-[11px] font-semibold text-slate-400 mt-0.5">
             Resgatado por: <strong>${esc(r.missionaryName || 'Equipe')}</strong>
@@ -2227,6 +2357,7 @@ function initEvents() {
   $$('[data-close-sheet]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.detailEditing = false;
+      if (btn.dataset.closeSheet === 'modal-camera') stopRescueCamera();
       closeSheet(btn.dataset.closeSheet);
     });
   });
@@ -2242,6 +2373,9 @@ function initEvents() {
   // Reencontro ao digitar
   $('#nr-name').addEventListener('input', checkReunionAlert);
   $('#nr-nickname').addEventListener('input', checkReunionAlert);
+
+  $('#btn-nr-camera').addEventListener('click', openRescueCamera);
+  $('#btn-nr-capture').addEventListener('click', captureRescuePhoto);
 
   // Foto com compressão via canvas
   $('#nr-photo-input').addEventListener('change', async (e) => {
@@ -2293,7 +2427,8 @@ function initEvents() {
       showToast('Informe o nome do irmão.', 'error');
       return;
     }
-    const saved = await safelyCreateLinkedRescue(data);
+    if (!validateNewRescueData(data)) return;
+    const saved = await safelyPersistNewRescue(data, 'NO_ONIBUS');
     if (!saved) return;
     closeSheet('modal-new-rescue');
     playArrivalChime();
@@ -2310,7 +2445,8 @@ function initEvents() {
       showToast('Informe o nome do irmão.', 'error');
       return;
     }
-    const saved = await safelyCreateLinkedRescue(data);
+    if (!validateNewRescueData(data)) return;
+    const saved = await safelyPersistNewRescue(data, 'ABORDAGEM');
     if (!saved) return;
     closeSheet('modal-new-rescue');
     showToast(`${data.personName} salvo em Abordagem.`, 'success');
@@ -2326,7 +2462,8 @@ function initEvents() {
       $('#nr-name')?.focus();
       return;
     }
-    const saved = await safelyCreateLinkedRescue(data);
+    if (!validateNewRescueData(data)) return;
+    const saved = await safelyPersistNewRescue(data, 'NO_ONIBUS');
     if (!saved) return;
     closeSheet('modal-new-rescue');
     playArrivalChime();
@@ -2335,6 +2472,13 @@ function initEvents() {
     ui.tab = 'home';
     await switchTab('home');
     window.open(buildWhatsAppUrl(saved), '_blank', 'noopener');
+  });
+
+  $('#btn-nr-cost').addEventListener('click', async () => {
+    const draft = await ensureDraftRescue();
+    if (!draft) return;
+    closeSheet('modal-new-rescue');
+    await openNewCostModal('OUTROS', draft.id);
   });
 
   // Submit Novo Custo

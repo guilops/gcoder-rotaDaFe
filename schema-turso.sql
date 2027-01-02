@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS rescues (
   id TEXT PRIMARY KEY,
   person_name TEXT NOT NULL,
   nickname TEXT,
+  person_phone TEXT,
+  mood TEXT,
   photo_base64 TEXT,
   approach_location TEXT NOT NULL,
   tags TEXT NOT NULL DEFAULT '[]',

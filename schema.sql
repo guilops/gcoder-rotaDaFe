@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS rescues (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     person_name         VARCHAR(140) NOT NULL,
     nickname            VARCHAR(80),
+    person_phone        VARCHAR(30),
+    mood                VARCHAR(40),
     photo_base64        TEXT,                    -- JPEG comprimido (~60KB) via canvas
     approach_location   VARCHAR(160) NOT NULL,   -- Ex: Praça da Sé, Luz, Anhangabaú
     tags                TEXT[]       DEFAULT '{}', -- Ex: {'Com mochila','Pedido de oração'}
