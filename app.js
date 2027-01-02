@@ -26,6 +26,7 @@ import {
   deleteCusto,
   getUsers,
   createUser,
+  updateUser,
   getChurchSettings,
   saveChurchSettings,
   getChurches,
@@ -1251,6 +1252,9 @@ async function renderAdminView() {
                 </div>
               </div>
               <div class="flex gap-2">
+                <button type="button" data-edit-user="${esc(u.id)}" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">
+                  Editar
+                </button>
                 <button type="button" data-reset-pass="${esc(u.id)}" data-user-name="${esc(u.name)}" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700">
                   Trocar senha
                 </button>
@@ -1299,15 +1303,15 @@ async function renderAdminView() {
         <input id="church-address" required class="input-touch" value="${esc(church.address)}" placeholder="Endereço da igreja / casa de acolhimento" />
         <div class="grid grid-cols-2 gap-2">
           <div class="col-span-2 grid grid-cols-2 gap-2">
-            <input id="church-number" class="input-touch" value="${esc(church.addressNumber)}" placeholder="Número" />
+          <input id="church-number" inputmode="numeric" pattern="[0-9]*" class="input-touch" value="${esc(church.addressNumber)}" placeholder="Número" />
             <input id="church-complement" class="input-touch" value="${esc(church.addressComplement)}" placeholder="Complemento" />
           </div>
           <input id="church-neighborhood" class="input-touch" value="${esc(church.neighborhood)}" placeholder="Bairro" />
           <input id="church-city" class="input-touch" value="${esc(church.city)}" placeholder="Cidade" />
           <input id="church-state" maxlength="2" class="input-touch" value="${esc(church.state)}" placeholder="UF" />
-          <input id="church-phone" class="input-touch" value="${esc(church.phone)}" placeholder="Telefone fixo" />
+          <input id="church-phone" type="tel" inputmode="numeric" pattern="[0-9]*" class="input-touch" value="${esc(church.phone)}" placeholder="Telefone fixo — somente números" />
         </div>
-        <input id="church-whatsapp" required class="input-touch" value="${esc(church.whatsapp)}" placeholder="WhatsApp da igreja (ex.: 5511999999999)" />
+        <input id="church-whatsapp" required type="tel" inputmode="numeric" pattern="[0-9]*" class="input-touch" value="${esc(church.whatsapp)}" placeholder="WhatsApp — somente números" />
         <input id="church-contact-name" class="input-touch" value="${esc(church.contactName)}" placeholder="Nome da pessoa responsável" />
         <input id="church-contact-phone" class="input-touch" value="${esc(church.contactPhone)}" placeholder="Telefone do responsável" />
         <button type="submit" class="btn-touch btn-emerald w-full">
@@ -1330,8 +1334,8 @@ async function renderAdminView() {
         <div class="grid grid-cols-2 gap-2"><input id="new-church-number" class="input-touch" placeholder="Número" /><input id="new-church-complement" class="input-touch" placeholder="Complemento" /></div>
         <input id="new-church-neighborhood" class="input-touch" placeholder="Bairro" />
         <div class="grid grid-cols-2 gap-2"><input id="new-church-city" class="input-touch" placeholder="Cidade" /><input id="new-church-state" maxlength="2" class="input-touch" placeholder="UF" /></div>
-        <input id="new-church-whatsapp" class="input-touch" placeholder="WhatsApp" />
-        <input id="new-church-phone" class="input-touch" placeholder="Telefone fixo" />
+        <input id="new-church-whatsapp" type="tel" inputmode="numeric" pattern="[0-9]*" class="input-touch" placeholder="WhatsApp — somente números" />
+        <input id="new-church-phone" type="tel" inputmode="numeric" pattern="[0-9]*" class="input-touch" placeholder="Telefone fixo — somente números" />
         <input id="new-church-contact-name" class="input-touch" placeholder="Pessoa responsável" />
         <input id="new-church-contact-phone" class="input-touch" placeholder="Telefone do responsável" />
         <button type="submit" class="btn-touch btn-outline w-full"><i data-lucide="plus" class="w-5 h-5"></i><span>Adicionar igreja</span></button>
@@ -1504,6 +1508,34 @@ async function renderAdminView() {
   $('#new-church-cep')?.addEventListener('blur', () => fillChurchAddressFromCep('#new-church-cep', '#new-church-address', '#new-church-city', '#new-church-state', '#new-church-neighborhood'));
 
   $('#nu-churches').innerHTML = churches.map((c) => `<label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold"><input type="checkbox" name="nu-church" value="${esc(c.id)}" class="w-4 h-4 accent-orange-600" /> <span>${esc(c.name)}</span></label>`).join('');
+
+  $$('[data-edit-user]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const selected = users.find((u) => u.id === button.dataset.editUser);
+      if (!selected) return;
+      $('#eu-id').value = selected.id;
+      $('#eu-name').value = selected.name || '';
+      $('#eu-username').value = selected.username || '';
+      $('#eu-email').value = selected.email || '';
+      $('#eu-role').value = selected.role || 'MISSIONARIO';
+      $('#eu-phone').value = selected.phone || '';
+      $('#eu-team').value = selected.team || '';
+      $('#eu-password').value = '';
+      $('#eu-churches').innerHTML = churches.map((c) => `<label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold"><input type="checkbox" name="eu-church" value="${esc(c.id)}" class="w-4 h-4 accent-orange-600" ${selected.churchIds?.includes(c.id) ? 'checked' : ''} /> <span>${esc(c.name)}</span></label>`).join('');
+      openSheet('modal-edit-user');
+    });
+  });
+
+  $('#form-edit-user')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const updated = await updateUser($('#eu-id').value, { name: $('#eu-name').value, username: $('#eu-username').value, email: $('#eu-email').value, role: $('#eu-role').value, phone: $('#eu-phone').value, team: $('#eu-team').value, password: $('#eu-password').value, churchIds: $$('input[name="eu-church"]:checked').map((input) => input.value) });
+      if (getCurrentUser()?.id === updated.id) Object.assign(getCurrentUser(), updated);
+      closeSheet('modal-edit-user');
+      showToast('Membro atualizado!', 'success');
+      renderAdminView();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
 
   $('#btn-install-pwa')?.addEventListener('click', async () => {
     if (!ui.deferredInstallPrompt) return;
@@ -2026,6 +2058,14 @@ function stopCountdownLoop() {
 // Bootstrap / Eventos Globais
 // ----------------------------------------------------------------------------
 function initEvents() {
+  const numericFields = ['#nu-phone','#church-cep','#church-number','#church-phone','#church-whatsapp','#church-contact-phone','#new-church-cep','#new-church-number','#new-church-whatsapp','#new-church-phone','#new-church-contact-phone','#modal-church-cep','#modal-church-number','#modal-church-phone','#modal-church-whatsapp','#modal-church-contact-phone'];
+  const numericIds = new Set(numericFields.map((selector) => selector.slice(1)));
+  document.addEventListener('input', (event) => {
+    if (numericIds.has(event.target.id)) event.target.value = event.target.value.replace(/\D/g, '');
+  });
+  numericFields.forEach((selector) => $(selector)?.addEventListener('input', (event) => {
+    event.target.value = event.target.value.replace(/\D/g, '');
+  }));
   // Login por usuário e senha
   $('#login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -2194,6 +2234,7 @@ function initEvents() {
       await createUser({
         name: $('#nu-name').value,
         username: $('#nu-username').value,
+        email: $('#nu-email').value,
         password: $('#nu-password').value,
         role: $('#nu-role').value,
         team: $('#nu-team').value,

@@ -113,9 +113,12 @@
         </div>
       </div>
 
-      <p class="text-center text-xs text-slate-500 pt-6">
-        Rota da Fé &bull; Conectado ao banco Turso
-      </p>
+      <footer class="login-credit" aria-label="Créditos do sistema">
+        <a href="https://gcoder.com.br" target="_blank" rel="noopener" aria-label="Desenvolvido por gcoder.com.br">
+          <span>Desenvolvido por</span>
+          <img src="./gcoder-logo-white.svg" alt="gcoder.com.br" />
+        </a>
+      </footer>
     </section>
 
     <!-- ======================== APP PRINCIPAL ======================== -->
@@ -418,6 +421,10 @@
             <label for="nu-username" class="block text-sm font-bold text-slate-800 mb-1">Usuário de login</label>
             <input id="nu-username" type="text" required autocapitalize="none" placeholder="ex: joao" class="input-touch" />
           </div>
+          <div>
+            <label for="nu-email" class="block text-sm font-bold text-slate-800 mb-1">E-mail</label>
+            <input id="nu-email" type="email" placeholder="joao@exemplo.com" class="input-touch" />
+          </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label for="nu-password" class="block text-sm font-bold text-slate-800 mb-1">Senha</label>
@@ -442,7 +449,7 @@
           </div>
           <div>
             <label for="nu-phone" class="block text-sm font-bold text-slate-800 mb-1">WhatsApp</label>
-            <input id="nu-phone" type="tel" placeholder="(11) 99999-0000" class="input-touch" />
+            <input id="nu-phone" type="tel" inputmode="numeric" pattern="[0-9]*" placeholder="11999990000" class="input-touch" />
           </div>
 
           <button type="submit" class="btn-touch btn-navy w-full mt-2 mb-4">
@@ -471,11 +478,31 @@
           <div class="grid grid-cols-2 gap-2"><input id="modal-church-number" class="input-touch" placeholder="Número" /><input id="modal-church-complement" class="input-touch" placeholder="Complemento" /></div>
           <input id="modal-church-neighborhood" class="input-touch" placeholder="Bairro" />
           <div class="grid grid-cols-2 gap-2"><input id="modal-church-city" class="input-touch" placeholder="Cidade" /><input id="modal-church-state" maxlength="2" class="input-touch" placeholder="UF" /></div>
-          <input id="modal-church-phone" class="input-touch" placeholder="Telefone fixo" />
-          <input id="modal-church-whatsapp" class="input-touch" placeholder="WhatsApp da igreja" />
+          <input id="modal-church-phone" type="tel" inputmode="numeric" pattern="[0-9]*" class="input-touch" placeholder="Telefone fixo — somente números" />
+          <input id="modal-church-whatsapp" type="tel" inputmode="numeric" pattern="[0-9]*" class="input-touch" placeholder="WhatsApp — somente números" />
           <input id="modal-church-contact-name" class="input-touch" placeholder="Pessoa responsável" />
-          <input id="modal-church-contact-phone" class="input-touch" placeholder="Telefone do responsável" />
+          <input id="modal-church-contact-phone" type="tel" inputmode="numeric" pattern="[0-9]*" class="input-touch" placeholder="Telefone do responsável — somente números" />
           <button type="submit" class="btn-touch btn-emerald w-full"><i data-lucide="save" class="w-5 h-5"></i><span>Salvar igreja</span></button>
+        </form>
+      </div>
+    </div>
+    <!-- Modal de edição de usuário -->
+    <div id="modal-edit-user" class="sheet-backdrop" aria-hidden="true">
+      <div class="sheet-panel">
+        <div class="bg-[#0F172A] text-white px-4 py-3.5 flex items-center gap-2.5 shrink-0">
+          <button type="button" data-close-sheet="modal-edit-user" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+          <h2 class="text-lg font-extrabold">Editar membro</h2>
+        </div>
+        <form id="form-edit-user" class="sheet-body p-4 space-y-3.5">
+          <input id="eu-id" type="hidden" />
+          <input id="eu-name" required class="input-touch" placeholder="Nome completo" />
+          <input id="eu-username" required autocapitalize="none" class="input-touch" placeholder="Usuário de login — único" />
+          <input id="eu-email" type="email" class="input-touch" placeholder="E-mail" />
+          <div class="grid grid-cols-2 gap-3"><select id="eu-role" class="input-touch"><option value="MISSIONARIO">Missionário</option><option value="ACOLHEDOR">Acolhedor</option><option value="ADMIN">Admin / Pastor</option></select><input id="eu-phone" type="tel" inputmode="numeric" pattern="[0-9]*" class="input-touch" placeholder="WhatsApp — números" /></div>
+          <input id="eu-team" class="input-touch" placeholder="Equipe / Igreja" />
+          <input id="eu-password" type="password" class="input-touch" placeholder="Nova senha (opcional)" />
+          <div><p class="text-sm font-bold text-slate-800 mb-1">Igrejas vinculadas</p><div id="eu-churches" class="space-y-2"></div></div>
+          <button type="submit" class="btn-touch btn-emerald w-full"><i data-lucide="save" class="w-5 h-5"></i><span>Salvar alterações</span></button>
         </form>
       </div>
     </div>
