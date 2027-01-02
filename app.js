@@ -58,6 +58,9 @@ const CONDITION_TAGS = [
   'Muito frio',
   'Pedido de oração',
   'Sem documentos',
+  'Com fome',
+  'Precisa de atendimento médico',
+  'Aceitou ajuda',
 ];
 
 // ----------------------------------------------------------------------------
@@ -1624,6 +1627,8 @@ async function openNewRescueModal() {
   };
   const church = await getChurchSettings();
   $('#nr-drop').value = church.name && church.address ? `${church.name} — ${church.address}` : 'Ponto de acolhimento';
+  $('#nr-drop').value = '';
+  $('#nr-church').onchange = null;
   $('#nr-location-other').classList.add('hidden');
   $('#nr-reunion-alert').classList.add('hidden');
   $('#nr-photo-drop').classList.remove('hidden');
@@ -1653,8 +1658,9 @@ function readNewRescueFormData(statusOverride) {
     notes: $('#nr-notes').value.trim(),
     busLine: $('#nr-bus').value.trim(),
     busPlate: ($('#nr-bus-plate')?.value || '').trim(),
+    dropPoint: $('#nr-drop').value.trim() || ' ',
     churchId: $('#nr-church').value,
-    dropPoint: $('#nr-drop').value.trim() || 'Ponto da Casa de Recuperação',
+    dropPoint: $('#nr-drop').value.trim() || ' ',
     etaAt: statusOverride === 'ABORDAGEM' ? null : etaAt,
     status: statusOverride,
     reunionOfId: ui.selectedReunionId,
@@ -1662,10 +1668,19 @@ function readNewRescueFormData(statusOverride) {
 }
 
 async function createLinkedRescue(data) {
-  if (!data.churchId) throw new Error('Selecione a igreja de destino.');
   const saved = await createResgate(data);
-  await linkResgateChurch(saved.id, data.churchId);
+  if (data.churchId) await linkResgateChurch(saved.id, data.churchId);
   return { ...saved, churchId: data.churchId };
+}
+
+async function safelyCreateLinkedRescue(data) {
+  try {
+    return await createLinkedRescue(data);
+  } catch (err) {
+    console.error('Erro ao salvar resgate:', err);
+    showToast(`NÃ£o foi possÃ­vel salvar: ${err.message || 'erro de conexÃ£o'}`, 'error');
+    return null;
+  }
 }
 
 // Alerta de Reencontro / Histórico ao digitar nome ou apelido
@@ -2152,9 +2167,27 @@ function initEvents() {
     }
   });
 
+  // O mesmo processamento serve para a cÃ¢mera e para o upload da galeria/arquivo.
+  $('#nr-photo-upload').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const { dataUrl, approxKB } = await compressImageFile(file);
+      ui.selectedPhotoBase64 = dataUrl;
+      $('#nr-photo-preview').src = dataUrl;
+      $('#nr-photo-size').textContent = `Comprimida: ~${approxKB} KB`;
+      $('#nr-photo-drop').classList.add('hidden');
+      $('#nr-photo-preview-wrap').classList.remove('hidden');
+      showToast(`Foto carregada (~${approxKB} KB)!`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
   $('#nr-photo-remove').addEventListener('click', () => {
     ui.selectedPhotoBase64 = null;
     $('#nr-photo-input').value = '';
+    $('#nr-photo-upload').value = '';
     $('#nr-photo-drop').classList.remove('hidden');
     $('#nr-photo-preview-wrap').classList.add('hidden');
   });
@@ -2167,7 +2200,8 @@ function initEvents() {
       showToast('Informe o nome do irmão.', 'error');
       return;
     }
-    await createLinkedRescue(data);
+    const saved = await safelyCreateLinkedRescue(data);
+    if (!saved) return;
     closeSheet('modal-new-rescue');
     playArrivalChime();
     showToast(`${data.personName} cadastrado e alerta enviado!`, 'success');
@@ -2183,7 +2217,8 @@ function initEvents() {
       showToast('Informe o nome do irmão.', 'error');
       return;
     }
-    await createLinkedRescue(data);
+    const saved = await safelyCreateLinkedRescue(data);
+    if (!saved) return;
     closeSheet('modal-new-rescue');
     showToast(`${data.personName} salvo em Abordagem.`, 'success');
     await updateBellBadge();
@@ -2198,7 +2233,8 @@ function initEvents() {
       $('#nr-name')?.focus();
       return;
     }
-    const saved = await createLinkedRescue(data);
+    const saved = await safelyCreateLinkedRescue(data);
+    if (!saved) return;
     closeSheet('modal-new-rescue');
     playArrivalChime();
     showToast(`${saved.personName} salvo e abrindo WhatsApp!`, 'success');

@@ -240,6 +240,11 @@
               Foto para identificação <span class="text-slate-400 font-medium">(opcional, comprimida p/ 4G)</span>
             </label>
             <input id="nr-photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
+            <input id="nr-photo-upload" type="file" accept="image/*" class="hidden" />
+            <label for="nr-photo-upload" class="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2.5 text-sm font-bold text-orange-800">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              Escolher foto da galeria ou arquivo
+            </label>
             <label for="nr-photo-input" id="nr-photo-drop" class="photo-dropzone">
               <i data-lucide="camera" class="w-8 h-8 text-orange-600"></i>
               <span class="text-base font-extrabold text-orange-950">Tirar Foto do Irmão</span>
@@ -289,7 +294,7 @@
 
             <div>
               <label for="nr-church" class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Igreja de destino</label>
-              <select id="nr-church" required class="input-touch"><option value="">Selecione a igreja</option></select>
+              <select id="nr-church" class="input-touch"><option value="">Selecione a igreja (opcional)</option></select>
               <p class="text-[11px] font-semibold text-slate-500 mt-1">O endereço será preenchido automaticamente.</p>
             </div>
 
@@ -304,7 +309,7 @@
               <label for="nr-drop" class="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
                 Ponto de desembarque
               </label>
-              <input id="nr-drop" type="text" value="Ponto da Casa de Recuperação" class="input-touch" />
+              <input id="nr-drop" type="text" value="" placeholder="Opcional — informe o local de desembarque" class="input-touch" />
             </div>
 
             <div>
